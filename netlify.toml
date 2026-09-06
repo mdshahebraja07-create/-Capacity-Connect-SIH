@@ -8,6 +8,7 @@
 
 [functions]
   node_bundler = "esbuild"
+  external_node_modules = ["@electric-sql/pglite", "pg", "bcryptjs", "pdf-parse", "nodemailer"]
 
 # Forward all /api calls directly to the serverless function
 [[redirects]]

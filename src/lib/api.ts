@@ -64,6 +64,23 @@ export const authApi = {
       method: 'PUT',
       body: JSON.stringify(data),
     }),
+
+  forgotPassword: (email: string) =>
+    apiRequest<{ success: boolean; message: string; resetUrl?: string; token?: string }>('/auth/forgot-password', {
+      method: 'POST',
+      body: JSON.stringify({ email }),
+    }),
+
+  verifyResetToken: (token: string) =>
+    apiRequest<{ valid: boolean; email?: string; fullName?: string; error?: string }>(
+      `/auth/verify-reset-token?token=${encodeURIComponent(token)}`
+    ),
+
+  resetPassword: (token: string, newPassword: string) =>
+    apiRequest<{ message: string }>('/auth/reset-password', {
+      method: 'POST',
+      body: JSON.stringify({ token, newPassword }),
+    }),
 };
 
 // Users APIs

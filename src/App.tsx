@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext.tsx';
 import { ThemeProvider, useTheme } from './context/ThemeContext.tsx';
 import { Navbar } from './components/layout/Navbar.tsx';
@@ -19,12 +19,37 @@ function MainAppContent() {
   const { theme } = useTheme();
   const [currentView, setCurrentView] = useState<string>('home');
   const [authModalOpen, setAuthModalOpen] = useState(false);
-  const [authModalMode, setAuthModalMode] = useState<'login' | 'register'>('login');
+  const [authModalMode, setAuthModalMode] = useState<'login' | 'register' | 'forgot' | 'reset'>('login');
   const [authDefaultRole, setAuthDefaultRole] = useState<'TRAINEE' | 'TRAINER'>('TRAINEE');
+  const [resetToken, setResetToken] = useState<string>('');
 
-  const openAuth = (mode: 'login' | 'register' = 'login', defaultRole: 'TRAINEE' | 'TRAINER' = 'TRAINEE') => {
+  // Handle URL query parameters for password reset links (?resetToken=... or ?action=forgot-password)
+  useEffect(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const token = params.get('resetToken') || params.get('token');
+      const action = params.get('action');
+      if (token) {
+        setResetToken(token);
+        setAuthModalMode('reset');
+        setAuthModalOpen(true);
+      } else if (action === 'forgot-password' || action === 'reset') {
+        setAuthModalMode('forgot');
+        setAuthModalOpen(true);
+      }
+    } catch {
+      // Ignore if URLSearchParams is unavailable
+    }
+  }, []);
+
+  const openAuth = (
+    mode: 'login' | 'register' | 'forgot' | 'reset' = 'login',
+    defaultRole: 'TRAINEE' | 'TRAINER' = 'TRAINEE',
+    token?: string
+  ) => {
     setAuthModalMode(mode);
     setAuthDefaultRole(defaultRole);
+    if (token) setResetToken(token);
     setAuthModalOpen(true);
   };
 
@@ -195,6 +220,7 @@ function MainAppContent() {
           onClose={() => setAuthModalOpen(false)}
           initialMode={authModalMode}
           defaultRole={authDefaultRole}
+          initialResetToken={resetToken}
         />
 
         {/* Free Multi-turn Gemini AI Learning Mentor */}

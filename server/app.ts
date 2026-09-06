@@ -1,3 +1,4 @@
+import './polyfills.ts';
 import express, { Express, Request, Response, NextFunction } from 'express';
 import dotenv from 'dotenv';
 
@@ -82,21 +83,26 @@ export function createApp(): Express {
     });
   });
 
-  // Mount API Routers
-  app.use('/api/auth', authRouter);
-  app.use('/api/users', usersRouter);
-  app.use('/api/courses', coursesRouter);
-  app.use('/api/resources', resourcesRouter);
-  app.use('/api/assessments', assessmentsRouter);
-  app.use('/api/competencies', competenciesRouter);
-  app.use('/api/certificates', certificatesRouter);
-  app.use('/api/analytics', analyticsRouter);
-  app.use('/api/announcements', announcementsRouter);
-  app.use('/api/notifications', notificationsRouter);
-  app.use('/api/feedback', feedbackRouter);
-  app.use('/api/audit-logs', auditRouter);
-  app.use('/api/settings', settingsRouter);
-  app.use('/api/chat', chatRouter);
+  // Mount API Routers (supports standard /api and Netlify function routes)
+  const mountRoutes = (prefix: string) => {
+    app.use(`${prefix}/auth`, authRouter);
+    app.use(`${prefix}/users`, usersRouter);
+    app.use(`${prefix}/courses`, coursesRouter);
+    app.use(`${prefix}/resources`, resourcesRouter);
+    app.use(`${prefix}/assessments`, assessmentsRouter);
+    app.use(`${prefix}/competencies`, competenciesRouter);
+    app.use(`${prefix}/certificates`, certificatesRouter);
+    app.use(`${prefix}/analytics`, analyticsRouter);
+    app.use(`${prefix}/announcements`, announcementsRouter);
+    app.use(`${prefix}/notifications`, notificationsRouter);
+    app.use(`${prefix}/feedback`, feedbackRouter);
+    app.use(`${prefix}/audit-logs`, auditRouter);
+    app.use(`${prefix}/settings`, settingsRouter);
+    app.use(`${prefix}/chat`, chatRouter);
+  };
+
+  mountRoutes('/api');
+  mountRoutes('/.netlify/functions/api');
 
   return app;
 }

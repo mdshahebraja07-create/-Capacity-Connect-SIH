@@ -1,5 +1,4 @@
 import { GoogleGenAI } from '@google/genai';
-import { PDFParse } from 'pdf-parse';
 
 export interface GeneratedMcqQuestion {
   id: string;
@@ -24,9 +23,14 @@ export interface QuizGenerationResult {
  */
 export async function extractTextFromPdf(buffer: Buffer): Promise<string> {
   try {
+    // Dynamic import prevents bundlers from pulling in DOM/canvas dependencies at startup
+    const pdfModule = await import('pdf-parse');
+    const PDFParse = (pdfModule as any).PDFParse || (pdfModule as any).default || pdfModule;
     const parser = new PDFParse({ data: buffer });
     const result = await parser.getText();
-    await parser.destroy();
+    if (typeof parser.destroy === 'function') {
+      await parser.destroy();
+    }
     return result.text || '';
   } catch (err: any) {
     console.error('PDF parsing error:', err);

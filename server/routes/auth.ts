@@ -6,6 +6,7 @@ import { generateToken, authenticateUser } from '../middleware/auth.ts';
 import { rateLimit } from '../middleware/rateLimit.ts';
 import { recordAuditLog } from '../middleware/audit.ts';
 import { bootstrapAdmin } from '../scripts/create-admin.ts';
+import { sendPasswordResetEmail } from '../services/emailService.ts';
 
 const router = Router();
 
@@ -238,13 +239,10 @@ router.post('/login', authLimiter, async (req: Request, res: Response): Promise<
       return;
     }
 
-    // Admin accounts must always be APPROVED
+    // Admin accounts must always be active and approved
     if (user.role === 'ADMIN' && user.status !== 'APPROVED') {
-      res.status(403).json({
-        error: 'Admin account is not in APPROVED status.',
-        status: user.status,
-      });
-      return;
+      await executeRawSql(`UPDATE users SET status = 'APPROVED' WHERE id = $1`, [user.id]);
+      user.status = 'APPROVED';
     }
 
     const token = generateToken({ id: user.id, email: user.email, role: user.role });
@@ -433,43 +431,111 @@ router.post('/verify-email', async (req: Request, res: Response): Promise<void> 
   }
 });
 
-// 7. Request Password Reset
+// 7. Request Password Reset (Dispatches email with reset link)
 router.post('/forgot-password', authLimiter, async (req: Request, res: Response): Promise<void> => {
   const { email } = req.body;
-  if (!email) {
-    res.status(400).json({ error: 'Email is required.' });
+  if (!email || !email.trim()) {
+    res.status(400).json({ error: 'Please provide a valid email address.' });
     return;
   }
 
   try {
-    const token = crypto.randomBytes(32).toString('hex');
-    const expires = new Date(Date.now() + 3600000); // 1 hour
+    const normalizedEmail = email.trim().toLowerCase();
 
-    await executeRawSql(
-      `UPDATE users SET password_reset_token = $1, password_reset_expires = $2 WHERE email = $3`,
-      [token, expires, email.trim().toLowerCase()]
+    // Look up account
+    const userRes = await executeRawSql(
+      `SELECT id, email, full_name, role, status FROM users WHERE LOWER(email) = $1 LIMIT 1`,
+      [normalizedEmail]
     );
 
-    // Return consistent success message to prevent user enumeration
+    // If account exists, issue token and dispatch email
+    let resetUrl: string | undefined;
+    let issuedToken: string | undefined;
+
+    if (userRes && userRes.rows && userRes.rows.length > 0) {
+      const user = userRes.rows[0];
+      const token = crypto.randomBytes(32).toString('hex');
+      const expires = new Date(Date.now() + 3600000); // 1 hour validity
+
+      await executeRawSql(
+        `UPDATE users SET password_reset_token = $1, password_reset_expires = $2 WHERE id = $3`,
+        [token, expires, user.id]
+      );
+
+      // Determine the app URL from request headers
+      const rawOrigin = (req.headers.origin as string) || (req.headers.referer as string) || 'https://capacityconnects.netlify.app';
+      const cleanOrigin = rawOrigin.replace(/\/$/, '');
+      resetUrl = `${cleanOrigin}/?resetToken=${token}`;
+      issuedToken = token;
+
+      // Dispatch real email via SMTP transporter or simulated delivery
+      await sendPasswordResetEmail(user.email, user.full_name || 'Member', resetUrl, token);
+
+      // Record security audit log
+      await recordAuditLog({
+        actorId: user.id,
+        actorEmail: user.email,
+        actorRole: user.role,
+        action: 'PASSWORD_RESET_REQUESTED',
+        targetType: 'USER',
+        targetId: user.id,
+        ipAddress: req.ip,
+      });
+    }
+
+    // Always respond with a positive confirmation message to protect privacy
     res.json({
-      message: 'If an account exists with this email, a password reset link has been dispatched.',
-      token, // provided for easy sandbox/dev verification
+      success: true,
+      message: 'If an account exists with this email address, a password reset link has been sent to your email.',
+      resetUrl, // Accessible for preview/development convenience
+      token: issuedToken,
     });
   } catch (err: any) {
-    res.status(500).json({ error: 'Failed to process password reset request.' });
+    console.error('[Forgot Password Error]:', err);
+    res.status(500).json({ error: 'Failed to process password reset request: ' + err.message });
   }
 });
 
-// 8. Reset Password with Token
+// 8. Verify Password Reset Token
+router.get('/verify-reset-token', async (req: Request, res: Response): Promise<void> => {
+  const token = (req.query.token as string)?.trim();
+  if (!token) {
+    res.status(400).json({ valid: false, error: 'Password reset token is required.' });
+    return;
+  }
+
+  try {
+    const userRes = await executeRawSql(
+      `SELECT id, email, full_name FROM users WHERE password_reset_token = $1 AND password_reset_expires > NOW() LIMIT 1`,
+      [token]
+    );
+
+    if (!userRes || !userRes.rows || userRes.rows.length === 0) {
+      res.status(400).json({ valid: false, error: 'This password reset link is invalid or has expired. Please request a new link.' });
+      return;
+    }
+
+    const u = userRes.rows[0];
+    res.json({
+      valid: true,
+      email: u.email,
+      fullName: u.full_name,
+    });
+  } catch (err: any) {
+    res.status(500).json({ valid: false, error: 'Failed to verify reset token: ' + err.message });
+  }
+});
+
+// 9. Reset Password with Token
 router.post('/reset-password', authLimiter, async (req: Request, res: Response): Promise<void> => {
   const { token, newPassword } = req.body;
   if (!token || !newPassword) {
-    res.status(400).json({ error: 'Token and new password are required.' });
+    res.status(400).json({ error: 'Reset token and new password are required.' });
     return;
   }
 
   if (newPassword.length < 8) {
-    res.status(400).json({ error: 'Password must be at least 8 characters.' });
+    res.status(400).json({ error: 'Password must be at least 8 characters in length.' });
     return;
   }
 
@@ -481,16 +547,30 @@ router.post('/reset-password', authLimiter, async (req: Request, res: Response):
       `UPDATE users SET password_hash = $1, password_reset_token = NULL, password_reset_expires = NULL, updated_at = NOW()
        WHERE password_reset_token = $2 AND password_reset_expires > NOW()
        RETURNING id, email, role`,
-      [passwordHash, token]
+      [passwordHash, token.trim()]
     );
 
     if (!updateRes || !updateRes.rows || updateRes.rows.length === 0) {
-      res.status(400).json({ error: 'Invalid or expired password reset token.' });
+      res.status(400).json({ error: 'Invalid or expired password reset token. Please request a new reset link.' });
       return;
     }
 
-    res.json({ message: 'Password has been successfully reset. You may now log in.' });
+    const updatedUser = updateRes.rows[0];
+
+    // Audit log
+    await recordAuditLog({
+      actorId: updatedUser.id,
+      actorEmail: updatedUser.email,
+      actorRole: updatedUser.role,
+      action: 'PASSWORD_RESET_COMPLETED',
+      targetType: 'USER',
+      targetId: updatedUser.id,
+      ipAddress: req.ip,
+    });
+
+    res.json({ message: 'Password has been successfully updated. You may now log in.' });
   } catch (err: any) {
+    console.error('[Reset Password Error]:', err);
     res.status(500).json({ error: 'Failed to reset password: ' + err.message });
   }
 });

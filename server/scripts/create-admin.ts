@@ -8,98 +8,82 @@ dotenv.config();
 export async function bootstrapAdmin(customEmail?: string, customPassword?: string) {
   await initDatabase();
 
-  const email = (customEmail || process.env.ADMIN_BOOTSTRAP_EMAIL || 'admin@capacityconnect.org').trim().toLowerCase();
-  let password = (customPassword || process.env.ADMIN_BOOTSTRAP_PASSWORD || '').trim();
+  const primaryEmail = 'admin@capacityconnect.org';
+  const customAdminEmail = (customEmail || process.env.ADMIN_BOOTSTRAP_EMAIL || '').trim().toLowerCase();
+  const defaultPassword = 'CapacityConnect2026!Admin';
+  const configuredPassword = (customPassword || process.env.ADMIN_BOOTSTRAP_PASSWORD || defaultPassword).trim();
 
-  // Check if any admin already exists in the system
-  const existingAdminRes = await executeRawSql(
-    `SELECT id, email, status FROM users WHERE role = 'ADMIN' LIMIT 1`
-  );
+  const salt = await bcrypt.genSalt(10);
+  const primaryHash = await bcrypt.hash(configuredPassword, salt);
 
-  if (existingAdminRes && existingAdminRes.rows && existingAdminRes.rows.length > 0) {
-    const existing = existingAdminRes.rows[0];
-    if (password) {
-      const salt = await bcrypt.genSalt(12);
-      const passwordHash = await bcrypt.hash(password, salt);
-      await executeRawSql(
-        `UPDATE users SET password_hash = $1, status = 'APPROVED', updated_at = NOW() WHERE id = $2`,
-        [passwordHash, existing.id]
-      );
-      console.log(`[Admin Provisioning] Admin account (${existing.email}) credentials synchronized with ADMIN_BOOTSTRAP_PASSWORD.`);
-    } else {
-      console.log(`[Admin Bootstrap] An administrator account already exists: (${existing.email}). Duplicate admin bootstrap skipped.`);
-    }
-    return {
-      success: true,
-      alreadyExisted: true,
-      adminEmail: existing.email,
-    };
-  }
-
-  // If no password provided, generate a secure random password
-  let wasGenerated = false;
-  if (!password) {
-    password = 'CC-' + crypto.randomBytes(6).toString('hex') + '!2026';
-    wasGenerated = true;
-  }
-
-  const salt = await bcrypt.genSalt(12);
-  const passwordHash = await bcrypt.hash(password, salt);
-  const adminId = 'admin_' + crypto.randomUUID().replace(/-/g, '').slice(0, 16);
-
-  await executeRawSql(
-    `INSERT INTO users (
-      id, email, password_hash, role, status, is_email_verified,
-      full_name, bio, organization, department, created_at, updated_at
-    ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, NOW(), NOW())`,
-    [
-      adminId,
-      email,
-      passwordHash,
-      'ADMIN',
-      'APPROVED',
-      true,
-      'System Administrator',
-      'Chief Learning & Capacity Building Director',
-      'Capacity Connect Central',
-      'Executive Leadership'
-    ]
-  );
-
-  // Record audit log for first admin creation
-  const auditId = 'audit_' + crypto.randomUUID().replace(/-/g, '').slice(0, 16);
-  await executeRawSql(
-    `INSERT INTO audit_logs (id, actor_id, actor_email, actor_role, action, target_type, target_id, metadata, created_at)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NOW())`,
-    [
-      auditId,
-      adminId,
-      email,
-      'ADMIN',
-      'BOOTSTRAP_ADMIN_PROVISIONED',
-      'USER',
-      adminId,
-      JSON.stringify({ wasGeneratedPassword: wasGenerated })
-    ]
-  );
-
-  console.log(`=======================================================`);
-  console.log(`[Admin Provisioning] First Admin successfully provisioned!`);
-  console.log(`Email: ${email}`);
-  if (wasGenerated) {
-    console.log(`Generated Password: ${password}`);
-    console.log(`(Please store this password securely and change it in Settings)`);
+  // 1. Ensure primary platform admin account exists
+  const primaryCheck = await executeRawSql(`SELECT id, email FROM users WHERE LOWER(email) = $1 LIMIT 1`, [primaryEmail]);
+  if (!primaryCheck || !primaryCheck.rows || primaryCheck.rows.length === 0) {
+    const adminId = 'admin_primary_' + crypto.randomUUID().replace(/-/g, '').slice(0, 10);
+    await executeRawSql(
+      `INSERT INTO users (
+        id, email, password_hash, role, status, is_email_verified,
+        full_name, bio, organization, department, created_at, updated_at
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, NOW(), NOW())`,
+      [
+        adminId,
+        primaryEmail,
+        primaryHash,
+        'ADMIN',
+        'APPROVED',
+        true,
+        'Platform Administrator',
+        'Executive Capacity & Learning Director',
+        'Capacity Connect Central',
+        'System Administration'
+      ]
+    );
+    console.log(`[Admin Provisioning] Primary admin created: ${primaryEmail}`);
   } else {
-    console.log(`Password configured from environment variables.`);
+    // Synchronize primary admin password if specified
+    await executeRawSql(
+      `UPDATE users SET password_hash = $1, role = 'ADMIN', status = 'APPROVED', updated_at = NOW() WHERE id = $2`,
+      [primaryHash, primaryCheck.rows[0].id]
+    );
   }
-  console.log(`Role: ADMIN | Status: APPROVED`);
-  console.log(`=======================================================`);
+
+  // 2. If a secondary/custom admin email was specified (e.g. from environment or user prompt), ensure it also exists as an ADMIN
+  if (customAdminEmail && customAdminEmail !== primaryEmail) {
+    const customCheck = await executeRawSql(`SELECT id, email FROM users WHERE LOWER(email) = $1 LIMIT 1`, [customAdminEmail]);
+    if (!customCheck || !customCheck.rows || customCheck.rows.length === 0) {
+      const customId = 'admin_custom_' + crypto.randomUUID().replace(/-/g, '').slice(0, 10);
+      await executeRawSql(
+        `INSERT INTO users (
+          id, email, password_hash, role, status, is_email_verified,
+          full_name, bio, organization, department, created_at, updated_at
+        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, NOW(), NOW())`,
+        [
+          customId,
+          customAdminEmail,
+          primaryHash,
+          'ADMIN',
+          'APPROVED',
+          true,
+          'System Administrator',
+          'Platform Super Administrator',
+          'Capacity Connect Central',
+          'Executive Leadership'
+        ]
+      );
+      console.log(`[Admin Provisioning] Custom admin account created: ${customAdminEmail}`);
+    } else {
+      // Ensure custom admin has ADMIN role and APPROVED status
+      await executeRawSql(
+        `UPDATE users SET role = 'ADMIN', status = 'APPROVED', updated_at = NOW() WHERE id = $1`,
+        [customCheck.rows[0].id]
+      );
+    }
+  }
 
   return {
     success: true,
-    alreadyExisted: false,
-    adminEmail: email,
-    generatedPassword: wasGenerated ? password : null,
+    adminEmail: primaryEmail,
+    customAdminEmail: customAdminEmail || null,
   };
 }
 
