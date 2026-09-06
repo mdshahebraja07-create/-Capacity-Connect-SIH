@@ -1,0 +1,215 @@
+import React, { useState } from 'react';
+import { AuthProvider, useAuth } from './context/AuthContext.tsx';
+import { ThemeProvider, useTheme } from './context/ThemeContext.tsx';
+import { Navbar } from './components/layout/Navbar.tsx';
+import { Footer } from './components/layout/Footer.tsx';
+import { HeroSection } from './components/public/HeroSection.tsx';
+import { CourseCatalog } from './components/public/CourseCatalog.tsx';
+import { CompetencyDirectory } from './components/public/CompetencyDirectory.tsx';
+import { TrainerDirectory } from './components/public/TrainerDirectory.tsx';
+import { CertificateVerification } from './components/public/CertificateVerification.tsx';
+import { AdminDashboard } from './components/admin/AdminDashboard.tsx';
+import { TrainerDashboard } from './components/trainer/TrainerDashboard.tsx';
+import { TraineeDashboard } from './components/trainee/TraineeDashboard.tsx';
+import { AuthModal } from './components/auth/AuthModal.tsx';
+import { GeminiChatbot } from './components/chat/GeminiChatbot.tsx';
+
+function MainAppContent() {
+  const { user, isAuthenticated } = useAuth();
+  const { theme } = useTheme();
+  const [currentView, setCurrentView] = useState<string>('home');
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [authModalMode, setAuthModalMode] = useState<'login' | 'register'>('login');
+  const [authDefaultRole, setAuthDefaultRole] = useState<'TRAINEE' | 'TRAINER'>('TRAINEE');
+
+  const openAuth = (mode: 'login' | 'register' = 'login', defaultRole: 'TRAINEE' | 'TRAINER' = 'TRAINEE') => {
+    setAuthModalMode(mode);
+    setAuthDefaultRole(defaultRole);
+    setAuthModalOpen(true);
+  };
+
+  const handleNavigate = (view: string) => {
+    setCurrentView(view);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const renderCurrentView = () => {
+    switch (currentView) {
+      case 'courses':
+        return (
+          <CourseCatalog
+            onOpenAuth={openAuth}
+            onNavigateToPlayer={(courseId) => {
+              if (isAuthenticated && user?.role === 'TRAINEE') {
+                setCurrentView('dashboard');
+              } else {
+                openAuth('login');
+              }
+            }}
+          />
+        );
+
+      case 'competencies':
+        return <CompetencyDirectory onNavigateToCourses={() => handleNavigate('courses')} />;
+
+      case 'trainers':
+        return <TrainerDirectory onNavigateToCourses={() => handleNavigate('courses')} />;
+
+      case 'verify':
+        return <CertificateVerification />;
+
+      case 'dashboard':
+        if (!isAuthenticated) {
+          return (
+            <div className="py-20 text-center bg-transparent min-h-screen flex items-center justify-center px-4">
+              <div className="max-w-md w-full mx-auto p-8 rounded-3xl bg-white/5 backdrop-blur-2xl border border-white/10 shadow-2xl text-white">
+                <h2 className="text-xl font-semibold text-white mb-2">Authentication Required</h2>
+                <p className="text-xs text-white/60 mb-6">
+                  Please sign in or select a demo role from the top navigation to access your role-specific dashboard.
+                </p>
+                <button
+                  onClick={() => openAuth('login')}
+                  className="w-full px-6 py-3 rounded-xl bg-white text-slate-950 text-xs font-semibold shadow-lg shadow-white/10 hover:bg-slate-200 transition-colors"
+                >
+                  Sign In / Switch Persona
+                </button>
+              </div>
+            </div>
+          );
+        }
+
+        if (user?.role === 'ADMIN') {
+          return <AdminDashboard />;
+        }
+
+        if (user?.role === 'TRAINER') {
+          return <TrainerDashboard />;
+        }
+
+        return (
+          <TraineeDashboard
+            onNavigateToCourses={() => handleNavigate('courses')}
+            onNavigateToVerify={(certNumber) => handleNavigate('verify')}
+          />
+        );
+
+      case 'home':
+      default:
+        return (
+          <div className="relative">
+            {/* Hero Section */}
+            <HeroSection
+              onNavigate={handleNavigate}
+              onOpenAuth={openAuth}
+              stats={{
+                totalTrainees: 24,
+                totalCourses: 6,
+                totalCertificates: 18,
+                completionRate: 84,
+              }}
+            />
+
+            {/* Catalog Section preview */}
+            <CourseCatalog
+              onOpenAuth={openAuth}
+              onNavigateToPlayer={() => {
+                if (isAuthenticated) handleNavigate('dashboard');
+                else openAuth('login');
+              }}
+            />
+
+            {/* Competency Framework summary */}
+            <CompetencyDirectory onNavigateToCourses={() => handleNavigate('courses')} />
+
+            {/* Trainer Directory */}
+            <TrainerDirectory onNavigateToCourses={() => handleNavigate('courses')} />
+
+            {/* Certificate Verification quick check banner */}
+            <div className="py-20 px-4">
+              <div className="max-w-4xl mx-auto rounded-3xl bg-white/5 backdrop-blur-2xl border border-white/10 p-10 sm:p-12 text-center text-white shadow-2xl relative overflow-hidden">
+                <div className="absolute top-0 right-0 w-80 h-80 bg-blue-600/10 rounded-full blur-[80px] pointer-events-none" />
+                <div className="relative z-10">
+                  <span className="inline-flex items-center px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-300 text-xs font-semibold border border-emerald-500/20 mb-3">
+                    Tamper-Evident Credentials
+                  </span>
+                  <h3 className="text-2xl sm:text-3xl font-semibold tracking-tight mt-1 text-white">
+                    Instantly Verify Any Certificate in the Public Ledger
+                  </h3>
+                  <p className="text-xs sm:text-sm text-white/60 mt-3 max-w-xl mx-auto leading-relaxed">
+                    Every Capacity Connect qualification is backed by an auditable record and real-time QR validation.
+                  </p>
+                  <button
+                    onClick={() => handleNavigate('verify')}
+                    className="mt-8 px-6 py-3 rounded-xl bg-white text-slate-950 font-semibold text-xs hover:bg-slate-200 transition-colors shadow-lg shadow-white/10"
+                  >
+                    Launch Verification Tool
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+    }
+  };
+
+  return (
+    <div
+      className={`min-h-screen flex flex-col font-sans relative overflow-x-hidden transition-colors duration-200 ${
+        theme === 'dark'
+          ? 'bg-[#0c0d12] text-white selection:bg-blue-500/30 selection:text-white'
+          : 'bg-[#f6f8fc] text-slate-900 selection:bg-blue-500/20 selection:text-slate-900'
+      }`}
+    >
+      {/* Frosted Glass ambient background glowing orbs */}
+      <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden">
+        {theme === 'dark' ? (
+          <>
+            <div className="absolute top-[-10%] left-[-10%] w-[60%] h-[60%] rounded-full bg-blue-600/20 blur-[120px]" />
+            <div className="absolute bottom-[-10%] right-[-10%] w-[50%] h-[50%] rounded-full bg-purple-600/20 blur-[100px]" />
+            <div className="absolute top-[25%] right-[5%] w-[35%] h-[35%] rounded-full bg-emerald-500/10 blur-[90px]" />
+            <div className="absolute top-[65%] left-[5%] w-[35%] h-[35%] rounded-full bg-indigo-600/15 blur-[100px]" />
+          </>
+        ) : (
+          <>
+            <div className="absolute top-[-10%] left-[-10%] w-[55%] h-[55%] rounded-full bg-blue-400/15 blur-[120px]" />
+            <div className="absolute bottom-[-10%] right-[-10%] w-[50%] h-[50%] rounded-full bg-indigo-300/20 blur-[100px]" />
+            <div className="absolute top-[20%] right-[5%] w-[30%] h-[30%] rounded-full bg-emerald-400/15 blur-[90px]" />
+            <div className="absolute top-[60%] left-[5%] w-[30%] h-[30%] rounded-full bg-purple-300/15 blur-[100px]" />
+          </>
+        )}
+      </div>
+
+      <div className="relative z-10 flex flex-col min-h-screen">
+        <Navbar
+          currentView={currentView}
+          onNavigate={handleNavigate}
+          onOpenAuth={openAuth}
+        />
+
+        <main className="flex-1">{renderCurrentView()}</main>
+
+        <Footer onNavigate={handleNavigate} />
+
+        <AuthModal
+          isOpen={authModalOpen}
+          onClose={() => setAuthModalOpen(false)}
+          initialMode={authModalMode}
+          defaultRole={authDefaultRole}
+        />
+
+        {/* Free Multi-turn Gemini AI Learning Mentor */}
+        <GeminiChatbot />
+      </div>
+    </div>
+  );
+}
+
+export default function App() {
+  return (
+    <ThemeProvider>
+      <AuthProvider>
+        <MainAppContent />
+      </AuthProvider>
+    </ThemeProvider>
+  );
+}
