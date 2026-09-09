@@ -470,6 +470,146 @@ export async function seedDevelopmentData() {
     []
   );
 
+  // 12. Guidance Providers (Admin Designated Mentors & Subject Matter Experts)
+  await executeRawSql(
+    `INSERT INTO guidance_providers (
+       id, name, email, title, expertise, department, bio, avatar_url, availability, status, created_at, updated_at
+     ) VALUES 
+     (
+       'gp_marcus_vance',
+       'Dr. Marcus Vance',
+       'marcus.vance@capacityconnect.org',
+       'Principal Cloud Advisor & Career Mentor',
+       'Distributed Cloud Topologies, AWS/GCP Multi-Region, SRE & Resilience',
+       'Cloud Architecture & Infrastructure',
+       'Over 16 years of hands-on cloud migration experience. Assists trainees in solving complex architectural challenges and cloud certification roadmaps.',
+       'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
+       'Mon, Wed, Fri 10:00 AM - 4:00 PM EST',
+       'ACTIVE',
+       NOW(), NOW()
+     ),
+     (
+       'gp_priya_sharma',
+       'Priya Sharma',
+       'priya.sharma@capacityconnect.org',
+       'AI Strategy Lead & Academic Guidance Counselor',
+       'Generative AI Workflows, LLM Engineering, Data Ethics, Model Governance',
+       'Data Science & Artificial Intelligence',
+       'Specializes in helping trainees navigate AI-assisted workflows, machine learning pipeline doubts, and portfolio projects.',
+       'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=150&auto=format&fit=crop&q=80',
+       'Tue & Thu 1:00 PM - 6:00 PM EST (Live Chat + Booking)',
+       'ACTIVE',
+       NOW(), NOW()
+     ),
+     (
+       'gp_carlos_mendez',
+       'Carlos Mendez',
+       'carlos.mendez@capacityconnect.org',
+       'Enterprise Compliance & Security SME',
+       'SOC2, HIPAA, Zero-Trust Infrastructure, Regulatory Governance',
+       'Information Security & Risk Management',
+       'Guidance counselor for trainees undertaking high-compliance engineering and security architecture evaluations.',
+       'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80',
+       'Mon - Fri 9:00 AM - 12:00 PM EST',
+       'ACTIVE',
+       NOW(), NOW()
+     )
+     ON CONFLICT (id) DO NOTHING`,
+    []
+  );
+
+  // 13. Trainer Ratings for Dr. Elena Rostova
+  await executeRawSql(
+    `INSERT INTO trainer_ratings (id, trainer_id, trainee_id, course_id, rating, communication_rating, knowledge_rating, support_rating, comment, created_at)
+     VALUES 
+     (
+       'tr_rate_01',
+       '${trainerId}',
+       '${traineeId}',
+       '${courseId}',
+       5, 5, 5, 5,
+       'Dr. Elena is an outstanding instructor. Her practical insights into distributed cloud systems and real-world failure modes are second to none!',
+       NOW()
+     )
+     ON CONFLICT (id) DO NOTHING`,
+    []
+  );
+
+  // 14. Lecture Ratings for Course Modules
+  await executeRawSql(
+    `INSERT INTO lecture_ratings (id, module_id, course_id, trainee_id, rating, clarity_rating, pace_rating, comment, created_at)
+     VALUES 
+     (
+       'lr_mod_01',
+       'mod_01',
+       '${courseId}',
+       '${traineeId}',
+       5, 5, 4,
+       'The deep dive into microservices patterns was super engaging. Clear diagrams and actionable architectural heuristics.',
+       NOW()
+     )
+     ON CONFLICT (id) DO NOTHING`,
+    []
+  );
+
+  // 15. Sample Doubt Discussion
+  await executeRawSql(
+    `INSERT INTO doubts (
+       id, trainee_id, target_type, trainer_id, guidance_provider_id, course_id, module_id,
+       title, description, priority, status, created_at, updated_at
+     ) VALUES 
+     (
+       'doubt_sample_01',
+       '${traineeId}',
+       'TRAINER',
+       '${trainerId}',
+       NULL,
+       '${courseId}',
+       'mod_01',
+       'Handling eventual consistency across multi-region DynamoDB & Postgres replicas',
+       'During the failover exercise in Module 1, how should we handle read-after-write consistency windows when replicating state between US-East and EU-West regions without incurring high p99 latency spikes?',
+       'NORMAL',
+       'ANSWERED',
+       NOW() - INTERVAL '2 hours',
+       NOW()
+     ),
+     (
+       'doubt_sample_02',
+       '${traineeId}',
+       'GUIDANCE_PROVIDER',
+       NULL,
+       'gp_priya_sharma',
+       NULL,
+       NULL,
+       'Advice on choosing between AWS Solutions Architect vs CKA certification path',
+       'I am currently working on closing my cloud architecture competency gaps. Based on my baseline assessment, would you recommend completing the Kubernetes CKA or the AWS Solutions Architect exam first?',
+       'NORMAL',
+       'OPEN',
+       NOW() - INTERVAL '1 day',
+       NOW()
+     )
+     ON CONFLICT (id) DO NOTHING`,
+    []
+  );
+
+  // Sample Reply to doubt 01 from Dr. Elena
+  await executeRawSql(
+    `INSERT INTO doubt_replies (id, doubt_id, author_id, author_name, author_role, content, is_solution, created_at)
+     VALUES 
+     (
+       'rep_sample_01',
+       'doubt_sample_01',
+       '${trainerId}',
+       'Dr. Elena Rostova',
+       'TRAINER',
+       'Great question! For multi-region architectures where low latency is critical, prefer the Saga pattern with compensating transactions. You can route writes to the local primary region and use bounded staleness or read-your-own-writes session tokens for the client. We cover the full implementation blueprint in Module 3!',
+       TRUE,
+       NOW() - INTERVAL '1 hour'
+     )
+     ON CONFLICT (id) DO NOTHING`,
+    []
+  );
+
   console.log('Seed data successfully applied.');
 }
 

@@ -308,3 +308,103 @@ export const systemSettings = pgTable('system_settings', {
   value: text('value').notNull(),
   updatedAt: timestamp('updated_at').defaultNow(),
 });
+
+// 25. Guidance Providers (Added & Managed by Admin)
+export const guidanceProviders = pgTable('guidance_providers', {
+  id: text('id').primaryKey(),
+  name: text('name').notNull(),
+  email: text('email').notNull(),
+  title: text('title').notNull(), // e.g., 'Senior Cloud Architect & Career Mentor'
+  expertise: text('expertise').notNull(), // e.g., 'Distributed Systems, DevOps, Career Guidance'
+  department: text('department').default('General'),
+  bio: text('bio'),
+  avatarUrl: text('avatar_url'),
+  availability: text('availability').default('Mon-Fri 9:00 AM - 5:00 PM EST'),
+  status: text('status').notNull().default('ACTIVE'), // 'ACTIVE' | 'INACTIVE'
+  createdBy: text('created_by').references(() => users.id),
+  createdAt: timestamp('created_at').notNull().defaultNow(),
+  updatedAt: timestamp('updated_at').notNull().defaultNow(),
+});
+
+// 26. Trainer Ratings & Reviews
+export const trainerRatings = pgTable('trainer_ratings', {
+  id: text('id').primaryKey(),
+  trainerId: text('trainer_id').notNull().references(() => users.id),
+  traineeId: text('trainee_id').notNull().references(() => users.id),
+  courseId: text('course_id').references(() => courses.id),
+  rating: integer('rating').notNull(), // 1 - 5
+  communicationRating: integer('communication_rating').default(5),
+  knowledgeRating: integer('knowledge_rating').default(5),
+  supportRating: integer('support_rating').default(5),
+  comment: text('comment'),
+  createdAt: timestamp('created_at').notNull().defaultNow(),
+});
+
+// 27. Lecture (Module) Ratings
+export const lectureRatings = pgTable('lecture_ratings', {
+  id: text('id').primaryKey(),
+  moduleId: text('module_id').notNull().references(() => courseModules.id),
+  courseId: text('course_id').notNull().references(() => courses.id),
+  traineeId: text('trainee_id').notNull().references(() => users.id),
+  rating: integer('rating').notNull(), // 1 - 5
+  clarityRating: integer('clarity_rating').default(5),
+  paceRating: integer('pace_rating').default(5),
+  comment: text('comment'),
+  createdAt: timestamp('created_at').notNull().defaultNow(),
+});
+
+// 28. Doubts (Discussion with Trainer or Guidance Provider)
+export const doubts = pgTable('doubts', {
+  id: text('id').primaryKey(),
+  traineeId: text('trainee_id').notNull().references(() => users.id),
+  targetType: text('target_type').notNull(), // 'TRAINER' | 'GUIDANCE_PROVIDER'
+  trainerId: text('trainer_id').references(() => users.id),
+  guidanceProviderId: text('guidance_provider_id').references(() => guidanceProviders.id),
+  courseId: text('course_id').references(() => courses.id),
+  moduleId: text('module_id').references(() => courseModules.id),
+  title: text('title').notNull(),
+  description: text('description').notNull(),
+  priority: text('priority').notNull().default('NORMAL'), // 'LOW' | 'NORMAL' | 'URGENT'
+  status: text('status').notNull().default('OPEN'), // 'OPEN' | 'IN_PROGRESS' | 'ANSWERED' | 'RESOLVED'
+  createdAt: timestamp('created_at').notNull().defaultNow(),
+  updatedAt: timestamp('updated_at').notNull().defaultNow(),
+});
+
+// 29. Doubt Replies (Threaded discussions)
+export const doubtReplies = pgTable('doubt_replies', {
+  id: text('id').primaryKey(),
+  doubtId: text('doubt_id').notNull().references(() => doubts.id),
+  authorId: text('author_id').notNull(),
+  authorName: text('author_name').notNull(),
+  authorRole: text('author_role').notNull(), // 'TRAINEE' | 'TRAINER' | 'ADMIN' | 'GUIDANCE_PROVIDER'
+  content: text('content').notNull(),
+  isSolution: boolean('is_solution').notNull().default(false),
+  createdAt: timestamp('created_at').notNull().defaultNow(),
+});
+
+// 30. Trainee Learning Path Milestones
+export const traineeLearningMilestones = pgTable('trainee_learning_milestones', {
+  id: text('id').primaryKey(),
+  traineeId: text('trainee_id').notNull().references(() => users.id),
+  milestoneIndex: integer('milestone_index').notNull(),
+  phase: text('phase').notNull().default('FOUNDATION'), // 'FOUNDATION' | 'CORE' | 'MASTERY'
+  title: text('title').notNull(),
+  description: text('description'),
+  competencyId: text('competency_id').references(() => competencies.id),
+  courseId: text('course_id').references(() => courses.id),
+  estimatedHours: integer('estimated_hours').default(10),
+  isCompleted: boolean('is_completed').notNull().default(false),
+  completedAt: timestamp('completed_at'),
+  createdAt: timestamp('created_at').notNull().defaultNow(),
+});
+
+// 31. User Digital Badges & Achievements
+export const userBadges = pgTable('user_badges', {
+  id: text('id').primaryKey(),
+  userId: text('user_id').notNull().references(() => users.id),
+  badgeId: text('badge_id').notNull(),
+  unlockedAt: timestamp('unlocked_at').notNull().defaultNow(),
+  progress: integer('progress').notNull().default(100),
+  milestoneContext: text('milestone_context'),
+  verificationHash: text('verification_hash').notNull(),
+});

@@ -11,6 +11,7 @@ import { CertificateVerification } from './components/public/CertificateVerifica
 import { AdminDashboard } from './components/admin/AdminDashboard.tsx';
 import { TrainerDashboard } from './components/trainer/TrainerDashboard.tsx';
 import { TraineeDashboard } from './components/trainee/TraineeDashboard.tsx';
+import { UserProfileArea } from './components/profile/UserProfileArea.tsx';
 import { AuthModal } from './components/auth/AuthModal.tsx';
 import { GeminiChatbot } from './components/chat/GeminiChatbot.tsx';
 
@@ -64,6 +65,7 @@ function MainAppContent() {
         return (
           <CourseCatalog
             onOpenAuth={openAuth}
+            onNavigateHome={() => handleNavigate('home')}
             onNavigateToPlayer={(courseId) => {
               if (isAuthenticated && user?.role === 'TRAINEE') {
                 setCurrentView('dashboard');
@@ -75,13 +77,23 @@ function MainAppContent() {
         );
 
       case 'competencies':
-        return <CompetencyDirectory onNavigateToCourses={() => handleNavigate('courses')} />;
+        return (
+          <CompetencyDirectory
+            onNavigateToCourses={() => handleNavigate('courses')}
+            onNavigateHome={() => handleNavigate('home')}
+          />
+        );
 
       case 'trainers':
-        return <TrainerDirectory onNavigateToCourses={() => handleNavigate('courses')} />;
+        return (
+          <TrainerDirectory
+            onNavigateToCourses={() => handleNavigate('courses')}
+            onNavigateHome={() => handleNavigate('home')}
+          />
+        );
 
       case 'verify':
-        return <CertificateVerification />;
+        return <CertificateVerification onNavigateHome={() => handleNavigate('home')} />;
 
       case 'dashboard':
         if (!isAuthenticated) {
@@ -92,30 +104,57 @@ function MainAppContent() {
                 <p className="text-xs text-white/60 mb-6">
                   Please sign in or select a demo role from the top navigation to access your role-specific dashboard.
                 </p>
-                <button
-                  onClick={() => openAuth('login')}
-                  className="w-full px-6 py-3 rounded-xl bg-white text-slate-950 text-xs font-semibold shadow-lg shadow-white/10 hover:bg-slate-200 transition-colors"
-                >
-                  Sign In / Switch Persona
-                </button>
+                <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
+                  <button
+                    id="auth-req-home-btn"
+                    onClick={() => handleNavigate('home')}
+                    className="w-full sm:w-auto px-5 py-3 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold border border-white/15 transition-colors"
+                  >
+                    Return to Home
+                  </button>
+                  <button
+                    onClick={() => openAuth('login')}
+                    className="w-full sm:w-auto px-6 py-3 rounded-xl bg-white text-slate-950 text-xs font-semibold shadow-lg shadow-white/10 hover:bg-slate-200 transition-colors"
+                  >
+                    Sign In / Switch Persona
+                  </button>
+                </div>
               </div>
             </div>
           );
         }
 
         if (user?.role === 'ADMIN') {
-          return <AdminDashboard />;
+          return <AdminDashboard onNavigateHome={() => handleNavigate('home')} />;
         }
 
         if (user?.role === 'TRAINER') {
-          return <TrainerDashboard />;
+          return <TrainerDashboard onNavigateHome={() => handleNavigate('home')} />;
         }
 
         return (
           <TraineeDashboard
             onNavigateToCourses={() => handleNavigate('courses')}
             onNavigateToVerify={(certNumber) => handleNavigate('verify')}
+            onNavigateHome={() => handleNavigate('home')}
           />
+        );
+
+      case 'profile':
+        if (!isAuthenticated) {
+          openAuth('login');
+          return null;
+        }
+        return (
+          <div className="py-8 min-h-screen">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+              <UserProfileArea
+                onNavigateToLearningPath={() => handleNavigate('dashboard')}
+                onNavigateToCourses={() => handleNavigate('courses')}
+                onNavigateHome={() => handleNavigate('home')}
+              />
+            </div>
+          </div>
         );
 
       case 'home':
@@ -151,21 +190,49 @@ function MainAppContent() {
 
             {/* Certificate Verification quick check banner */}
             <div className="py-20 px-4">
-              <div className="max-w-4xl mx-auto rounded-3xl bg-white/5 backdrop-blur-2xl border border-white/10 p-10 sm:p-12 text-center text-white shadow-2xl relative overflow-hidden">
-                <div className="absolute top-0 right-0 w-80 h-80 bg-blue-600/10 rounded-full blur-[80px] pointer-events-none" />
+              <div
+                className={`max-w-4xl mx-auto rounded-3xl p-10 sm:p-14 text-center shadow-2xl relative overflow-hidden transition-all border ${
+                  theme === 'light'
+                    ? 'bg-white/90 border-slate-200/90 text-slate-900 shadow-slate-900/5'
+                    : 'bg-white/5 backdrop-blur-2xl border-white/10 text-white shadow-black/40'
+                }`}
+              >
+                <div
+                  className={`absolute top-0 right-0 w-80 h-80 rounded-full blur-[80px] pointer-events-none ${
+                    theme === 'light' ? 'bg-blue-400/15' : 'bg-blue-600/10'
+                  }`}
+                />
                 <div className="relative z-10">
-                  <span className="inline-flex items-center px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-300 text-xs font-semibold border border-emerald-500/20 mb-3">
+                  <span
+                    className={`inline-flex items-center px-3.5 py-1 rounded-full text-xs font-bold border mb-3.5 ${
+                      theme === 'light'
+                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                        : 'bg-emerald-500/10 text-emerald-300 border-emerald-500/20'
+                    }`}
+                  >
                     Tamper-Evident Credentials
                   </span>
-                  <h3 className="text-2xl sm:text-3xl font-semibold tracking-tight mt-1 text-white">
+                  <h3
+                    className={`text-2xl sm:text-3xl font-extrabold tracking-tight mt-1 ${
+                      theme === 'light' ? 'text-slate-950' : 'text-white'
+                    }`}
+                  >
                     Instantly Verify Any Certificate in the Public Ledger
                   </h3>
-                  <p className="text-xs sm:text-sm text-white/60 mt-3 max-w-xl mx-auto leading-relaxed">
+                  <p
+                    className={`text-xs sm:text-sm mt-3 max-w-xl mx-auto leading-relaxed ${
+                      theme === 'light' ? 'text-slate-600' : 'text-white/60'
+                    }`}
+                  >
                     Every Capacity Connect qualification is backed by an auditable record and real-time QR validation.
                   </p>
                   <button
                     onClick={() => handleNavigate('verify')}
-                    className="mt-8 px-6 py-3 rounded-xl bg-white text-slate-950 font-semibold text-xs hover:bg-slate-200 transition-colors shadow-lg shadow-white/10"
+                    className={`mt-8 px-6 py-3.5 rounded-2xl font-bold text-xs sm:text-sm transition-all shadow-lg ${
+                      theme === 'light'
+                        ? 'bg-blue-600 hover:bg-blue-700 text-white shadow-blue-500/25 hover:shadow-blue-500/40'
+                        : 'bg-white text-slate-950 hover:bg-slate-200 shadow-white/10'
+                    }`}
                   >
                     Launch Verification Tool
                   </button>

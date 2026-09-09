@@ -22,6 +22,11 @@ import {
   FileText,
   Eye,
   Download,
+  MessageSquare,
+  Compass,
+  Star,
+  Trophy,
+  Home,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.tsx';
 import {
@@ -34,6 +39,15 @@ import {
 } from '../../lib/api.ts';
 import { QuizGeneratorModal } from '../common/QuizGeneratorModal.tsx';
 import { ResourceViewerModal } from '../common/ResourceViewerModal.tsx';
+import { PersonalizedLearningPathView } from './PersonalizedLearningPathView.tsx';
+import { CompetencyGapAnalysisView } from './CompetencyGapAnalysisView.tsx';
+import { TraineeProgressStudyAnalytics } from './TraineeProgressStudyAnalytics.tsx';
+import { DoubtDiscussionHub } from '../doubts/DoubtDiscussionHub.tsx';
+import { LectureRatingWidget } from '../ratings/LectureRatingWidget.tsx';
+import { RateTrainerModal } from '../ratings/RateTrainerModal.tsx';
+import { TrainerRatingBadge } from '../ratings/TrainerRatingBadge.tsx';
+import { UserProfileArea } from '../profile/UserProfileArea.tsx';
+import { Leaderboard } from '../dashboard/Leaderboard.tsx';
 import {
   Course,
   CompetencyGap,
@@ -46,16 +60,32 @@ import {
 interface TraineeDashboardProps {
   onNavigateToCourses: () => void;
   onNavigateToVerify: (certNumber?: string) => void;
+  onNavigateHome?: () => void;
 }
 
 export const TraineeDashboard: React.FC<TraineeDashboardProps> = ({
   onNavigateToCourses,
   onNavigateToVerify,
+  onNavigateHome,
 }) => {
   const { user } = useAuth();
   const [activeTab, setActiveTab] = useState<
-    'overview' | 'courses' | 'gaps' | 'assessments' | 'passport' | 'quiz_generator'
+    'overview' | 'analytics' | 'learning_path' | 'profile_badges' | 'leaderboard' | 'gaps' | 'doubts' | 'courses' | 'assessments' | 'passport' | 'quiz_generator'
   >('overview');
+
+  const [ratingTrainerModalUser, setRatingTrainerModalUser] = useState<{
+    id: string;
+    name: string;
+    courseId?: string;
+    courseTitle?: string;
+  } | null>(null);
+
+  const [doubtContext, setDoubtContext] = useState<{
+    courseId?: string;
+    moduleId?: string;
+    trainerId?: string;
+    prefillQuestion?: string;
+  } | null>(null);
 
   const [analytics, setAnalytics] = useState<TraineeAnalyticsData | null>(null);
   const [enrollments, setEnrollments] = useState<any[]>([]);
@@ -247,6 +277,33 @@ export const TraineeDashboard: React.FC<TraineeDashboardProps> = ({
           </div>
 
           <div className="flex items-center gap-2.5">
+            {onNavigateHome && (
+              <button
+                id="trainee-home-btn"
+                onClick={onNavigateHome}
+                className="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold border border-white/15 backdrop-blur-md shadow-lg flex items-center gap-1.5 transition-colors"
+                title="Return to Home"
+              >
+                <Home className="w-4 h-4 text-blue-400" />
+                <span>Home</span>
+              </button>
+            )}
+            <button
+              id="trainee-view-leaderboard-btn"
+              onClick={() => setActiveTab('leaderboard')}
+              className="px-4 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 text-xs font-semibold border border-amber-500/30 backdrop-blur-md shadow-lg flex items-center gap-1.5 transition-colors"
+            >
+              <Trophy className="w-4 h-4 text-amber-400" />
+              <span>Leaderboard</span>
+            </button>
+            <button
+              id="trainee-view-profile-badges-btn"
+              onClick={() => setActiveTab('profile_badges')}
+              className="px-4 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 text-xs font-semibold border border-amber-500/30 backdrop-blur-md shadow-lg flex items-center gap-1.5 transition-colors"
+            >
+              <Award className="w-4 h-4 text-amber-400" />
+              <span>Digital Badges & Profile</span>
+            </button>
             <button
               id="trainee-view-passport-btn"
               onClick={handleOpenPassport}
@@ -320,14 +377,79 @@ export const TraineeDashboard: React.FC<TraineeDashboardProps> = ({
             My Learning ({enrollments.length})
           </button>
           <button
+            id="trainee-tab-analytics"
+            onClick={() => setActiveTab('analytics')}
+            className={`pb-3 px-4 text-xs font-semibold border-b-2 whitespace-nowrap transition-colors flex items-center gap-1.5 ${
+              activeTab === 'analytics'
+                ? 'border-blue-400 text-blue-400 font-bold'
+                : 'border-transparent text-white/50 hover:text-white'
+            }`}
+          >
+            <TrendingUp className="w-3.5 h-3.5 text-blue-400" />
+            <span>Progress & Study Graphs</span>
+          </button>
+          <button
+            onClick={() => setActiveTab('learning_path')}
+            className={`pb-3 px-4 text-xs font-semibold border-b-2 whitespace-nowrap transition-colors flex items-center gap-1.5 ${
+              activeTab === 'learning_path'
+                ? 'border-blue-400 text-blue-400 font-bold'
+                : 'border-transparent text-white/50 hover:text-white'
+            }`}
+          >
+            <Compass className="w-3.5 h-3.5 text-blue-400" />
+            <span>Personalized Learning Path</span>
+          </button>
+          <button
+            id="trainee-tab-profile-badges"
+            onClick={() => setActiveTab('profile_badges')}
+            className={`pb-3 px-4 text-xs font-semibold border-b-2 whitespace-nowrap transition-colors flex items-center gap-1.5 ${
+              activeTab === 'profile_badges'
+                ? 'border-amber-400 text-amber-300 font-bold'
+                : 'border-transparent text-white/50 hover:text-white'
+            }`}
+          >
+            <Award className="w-3.5 h-3.5 text-amber-400" />
+            <span>Profile & Digital Badges</span>
+            <span className="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-amber-500/20 text-amber-300 font-mono">
+              Veo AI
+            </span>
+          </button>
+          <button
+            id="trainee-tab-leaderboard"
+            onClick={() => setActiveTab('leaderboard')}
+            className={`pb-3 px-4 text-xs font-semibold border-b-2 whitespace-nowrap transition-colors flex items-center gap-1.5 ${
+              activeTab === 'leaderboard'
+                ? 'border-amber-400 text-amber-300 font-bold'
+                : 'border-transparent text-white/50 hover:text-white'
+            }`}
+          >
+            <Trophy className="w-3.5 h-3.5 text-amber-400" />
+            <span>Leaderboard</span>
+            <span className="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-amber-500/20 text-amber-300 font-mono">
+              Top Ranks
+            </span>
+          </button>
+          <button
             onClick={() => setActiveTab('gaps')}
-            className={`pb-3 px-4 text-xs font-semibold border-b-2 whitespace-nowrap transition-colors ${
+            className={`pb-3 px-4 text-xs font-semibold border-b-2 whitespace-nowrap transition-colors flex items-center gap-1.5 ${
               activeTab === 'gaps'
                 ? 'border-blue-400 text-blue-400 font-bold'
                 : 'border-transparent text-white/50 hover:text-white'
             }`}
           >
-            Competency Gap Analysis ({gaps.length})
+            <Target className="w-3.5 h-3.5 text-blue-400" />
+            <span>Competency Gap Analysis ({gaps.length})</span>
+          </button>
+          <button
+            onClick={() => setActiveTab('doubts')}
+            className={`pb-3 px-4 text-xs font-semibold border-b-2 whitespace-nowrap transition-colors flex items-center gap-1.5 ${
+              activeTab === 'doubts'
+                ? 'border-blue-400 text-blue-400 font-bold'
+                : 'border-transparent text-white/50 hover:text-white'
+            }`}
+          >
+            <MessageSquare className="w-3.5 h-3.5 text-blue-400" />
+            <span>Doubt Discussions & Mentors</span>
           </button>
           <button
             onClick={() => setActiveTab('assessments')}
@@ -405,6 +527,22 @@ export const TraineeDashboard: React.FC<TraineeDashboardProps> = ({
               </div>
             </div>
 
+            {/* Trainee Progress and Study Hours Line & Column Graphs */}
+            <TraineeProgressStudyAnalytics
+              analytics={analytics}
+              enrolledCoursesCount={enrollments.length}
+              onNavigateToCourses={onNavigateToCourses}
+            />
+
+            {/* Achievement Leaderboard Compact Preview Card */}
+            <Leaderboard
+              compact={true}
+              onViewFullLeaderboard={() => setActiveTab('leaderboard')}
+              onNavigateToLearningPath={() => setActiveTab('learning_path')}
+              onNavigateToProfile={() => setActiveTab('profile_badges')}
+              onNavigateToCourses={onNavigateToCourses}
+            />
+
             {/* Courses section */}
             <div>
               <div className="flex items-center justify-between mb-4">
@@ -457,6 +595,25 @@ export const TraineeDashboard: React.FC<TraineeDashboardProps> = ({
                         <div className="text-xs text-white/50 mt-1 font-mono">
                           Instructor: {enr.trainer_name || 'Dr. Elena Rostova'}
                         </div>
+
+                        {/* Trainer rating & performance score badge */}
+                        {enr.trainer_id && (
+                          <div className="mt-2.5">
+                            <TrainerRatingBadge
+                              trainerId={enr.trainer_id}
+                              trainerName={enr.trainer_name || 'Trainer'}
+                              size="sm"
+                              onRateClick={() =>
+                                setRatingTrainerModalUser({
+                                  id: enr.trainer_id,
+                                  name: enr.trainer_name || 'Trainer',
+                                  courseId: enr.course_id,
+                                  courseTitle: enr.course_title,
+                                })
+                              }
+                            />
+                          </div>
+                        )}
 
                         {/* Progress bar */}
                         <div className="mt-4">
@@ -654,149 +811,63 @@ export const TraineeDashboard: React.FC<TraineeDashboardProps> = ({
           </div>
         )}
 
+        {/* TAB: PROGRESS & STUDY HOURS ANALYTICS (DEDICATED VIEW) */}
+        {activeTab === 'analytics' && (
+          <div className="animate-in fade-in">
+            <TraineeProgressStudyAnalytics
+              analytics={analytics}
+              enrolledCoursesCount={enrollments.length}
+              onNavigateToCourses={onNavigateToCourses}
+            />
+          </div>
+        )}
+
+        {/* TAB: PERSONALIZED LEARNING PATH */}
+        {activeTab === 'learning_path' && (
+          <PersonalizedLearningPathView
+            onNavigateToCourses={onNavigateToCourses}
+            onOpenCourse={handleOpenPlayer}
+            onNavigateToProfile={() => setActiveTab('profile_badges')}
+          />
+        )}
+
+        {/* TAB: USER PROFILE & DIGITAL ACHIEVEMENTS (VEO AI VIDEO ANIMATOR) */}
+        {activeTab === 'profile_badges' && (
+          <UserProfileArea
+            onNavigateToLearningPath={() => setActiveTab('learning_path')}
+            onNavigateToCourses={onNavigateToCourses}
+            onNavigateToLeaderboard={() => setActiveTab('leaderboard')}
+          />
+        )}
+
+        {/* TAB: ACHIEVEMENT LEADERBOARD & TOP PERFORMERS */}
+        {activeTab === 'leaderboard' && (
+          <Leaderboard
+            onNavigateToLearningPath={() => setActiveTab('learning_path')}
+            onNavigateToProfile={() => setActiveTab('profile_badges')}
+            onNavigateToCourses={onNavigateToCourses}
+          />
+        )}
+
         {/* TAB 2: COMPETENCY GAP ANALYSIS */}
         {activeTab === 'gaps' && (
-          <div className="space-y-6 animate-in fade-in">
-            <div className="p-6 rounded-3xl bg-white/5 border border-white/10 backdrop-blur-xl shadow-xl">
-              <div className="flex items-center justify-between mb-2">
-                <h3 className="text-base font-bold text-white">
-                  Skill Baseline vs. Target Mastery
-                </h3>
-                <span className="text-xs text-white/50 font-mono">Gap Analysis Matrix</span>
-              </div>
-              <p className="text-xs text-white/60 mb-6 leading-relaxed">
-                Capacity Connect calculates individual development deltas between your verified baseline capability and your career target goals.
-              </p>
+          <CompetencyGapAnalysisView
+            gaps={gaps}
+            matchedTrainers={matchedTrainers}
+            onRefreshGaps={loadData}
+            onNavigateToCourses={onNavigateToCourses}
+            onNavigateToLearningPath={() => setActiveTab('learning_path')}
+          />
+        )}
 
-              <div className="space-y-4">
-                {gaps.map((gap) => (
-                  <div
-                    key={gap.competency_id}
-                    className="p-4 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-md"
-                  >
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2">
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <span className="font-mono text-xs font-bold text-blue-300 bg-blue-500/20 px-2 py-0.5 rounded-lg border border-blue-500/30">
-                            {gap.code}
-                          </span>
-                          <span className="font-bold text-white text-xs">
-                            {gap.competency_name}
-                          </span>
-                        </div>
-                        <div className="text-[11px] text-white/50 mt-0.5">{gap.category}</div>
-                      </div>
-
-                      <div className="flex items-center gap-3 text-xs">
-                        <div>
-                          <span className="text-white/40">Current: </span>
-                          <span className="font-bold text-white/80">{gap.current_level}</span>
-                        </div>
-                        <div>
-                          <span className="text-white/40">Target: </span>
-                          <span className="font-bold text-blue-300">{gap.target_level}</span>
-                        </div>
-                        <span
-                          className={`px-2 py-0.5 rounded-full text-[10px] font-bold font-mono border ${
-                            gap.gap_points > 1
-                              ? 'bg-rose-500/20 text-rose-300 border-rose-500/30'
-                              : gap.gap_points === 1
-                              ? 'bg-amber-500/20 text-amber-300 border-amber-500/30'
-                              : 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30'
-                          }`}
-                        >
-                          {gap.gap_points > 0 ? `Gap: -${gap.gap_points}` : 'Target Met'}
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Visual Progression */}
-                    <div className="grid grid-cols-4 gap-1.5 text-center text-[10px] font-semibold mt-3 pt-3 border-t border-white/10">
-                      <div
-                        className={`py-1.5 rounded-xl border ${
-                          gap.current_level === 'BEGINNER'
-                            ? 'bg-white/20 text-white border-white/30 font-bold'
-                            : 'bg-white/5 text-white/40 border-white/5'
-                        }`}
-                      >
-                        Beginner
-                      </div>
-                      <div
-                        className={`py-1.5 rounded-xl border ${
-                          gap.current_level === 'INTERMEDIATE'
-                            ? 'bg-blue-500/30 text-blue-200 border-blue-500/40 font-bold'
-                            : gap.target_level === 'INTERMEDIATE'
-                            ? 'bg-blue-500/10 text-blue-300 border-blue-400/50 ring-1 ring-blue-400'
-                            : 'bg-white/5 text-white/40 border-white/5'
-                        }`}
-                      >
-                        Intermediate
-                      </div>
-                      <div
-                        className={`py-1.5 rounded-xl border ${
-                          gap.current_level === 'ADVANCED'
-                            ? 'bg-indigo-500/30 text-indigo-200 border-indigo-500/40 font-bold'
-                            : gap.target_level === 'ADVANCED'
-                            ? 'bg-indigo-500/10 text-indigo-300 border-indigo-400/50 ring-1 ring-indigo-400'
-                            : 'bg-white/5 text-white/40 border-white/5'
-                        }`}
-                      >
-                        Advanced
-                      </div>
-                      <div
-                        className={`py-1.5 rounded-xl border ${
-                          gap.current_level === 'EXPERT'
-                            ? 'bg-purple-500/30 text-purple-200 border-purple-500/40 font-bold'
-                            : gap.target_level === 'EXPERT'
-                            ? 'bg-purple-500/10 text-purple-300 border-purple-400/50 ring-1 ring-purple-400'
-                            : 'bg-white/5 text-white/40 border-white/5'
-                        }`}
-                      >
-                        Expert
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Recommended Learning Path */}
-            <div className="p-6 rounded-3xl bg-white/5 border border-white/10 backdrop-blur-xl shadow-xl">
-              <h3 className="text-base font-bold text-white mb-1">
-                Suggested Learning Path to Close Gaps
-              </h3>
-              <p className="text-xs text-white/50 mb-4">
-                Sequential courses mapped directly to your critical target competencies.
-              </p>
-
-              <div className="space-y-3">
-                {learningPath.map((item, idx) => (
-                  <div
-                    key={idx}
-                    className="p-4 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-between text-xs backdrop-blur-md"
-                  >
-                    <div className="flex items-center gap-3">
-                      <span className="w-6 h-6 rounded-full bg-blue-500/20 text-blue-300 border border-blue-500/30 font-bold flex items-center justify-center text-[11px] font-mono">
-                        {idx + 1}
-                      </span>
-                      <div>
-                        <div className="font-bold text-white">{item.course.title}</div>
-                        <div className="text-[11px] text-white/50">
-                          Targets: {item.targetCompetency.name} ({item.targetCompetency.code})
-                        </div>
-                      </div>
-                    </div>
-                    <button
-                      onClick={onNavigateToCourses}
-                      className="px-3.5 py-1.5 rounded-xl bg-white hover:bg-slate-200 text-slate-950 font-semibold text-[11px] transition-colors"
-                    >
-                      View Course
-                    </button>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
+        {/* TAB: DOUBT DISCUSSIONS & MENTORS */}
+        {activeTab === 'doubts' && (
+          <DoubtDiscussionHub
+            initialCourseId={doubtContext?.courseId}
+            initialModuleId={doubtContext?.moduleId}
+            initialTrainerId={doubtContext?.trainerId}
+            initialPrefillQuestion={doubtContext?.prefillQuestion}
+          />
         )}
 
         {/* TAB 3: ASSESSMENT CENTER */}
@@ -1124,6 +1195,45 @@ export const TraineeDashboard: React.FC<TraineeDashboardProps> = ({
                     checkpoints and latency SLAs meet specified standards.
                   </div>
                 </div>
+
+                {/* Lecture Rating & Feedback */}
+                {activePlayerCourse.modules?.[activeModuleIndex] && (
+                  <div className="mt-5">
+                    <LectureRatingWidget
+                      moduleId={activePlayerCourse.modules[activeModuleIndex].id}
+                      courseId={activePlayerCourse.id}
+                      moduleTitle={activePlayerCourse.modules[activeModuleIndex].title}
+                    />
+                  </div>
+                )}
+
+                {/* Ask Doubt about this lecture */}
+                <div className="mt-4 p-4 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-between">
+                  <div>
+                    <div className="text-xs font-bold text-white">Have a doubt regarding this lesson?</div>
+                    <div className="text-[10px] text-white/50">
+                      Discuss directly with your trainer or guidance providers.
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const mod = activePlayerCourse.modules?.[activeModuleIndex];
+                      setActivePlayerCourse(null);
+                      setDoubtContext({
+                        courseId: activePlayerCourse.id,
+                        moduleId: mod?.id,
+                        trainerId: activePlayerCourse.trainer_id,
+                        prefillQuestion: `Question on lecture "${mod?.title || ''}": `,
+                      });
+                      setActiveTab('doubts');
+                    }}
+                    className="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold flex items-center gap-1.5 transition-colors shadow-lg shadow-blue-600/20"
+                  >
+                    <MessageSquare className="w-3.5 h-3.5" />
+                    <span>Ask Doubt</span>
+                  </button>
+                </div>
               </div>
 
               <div className="mt-8 pt-6 border-t border-white/10 flex items-center justify-between">
@@ -1360,6 +1470,19 @@ export const TraineeDashboard: React.FC<TraineeDashboardProps> = ({
         onClose={() => setShowQuizModal(false)}
         defaultNotes={prefilledNotesForQuiz}
       />
+
+      {/* RATE TRAINER MODAL */}
+      {ratingTrainerModalUser && (
+        <RateTrainerModal
+          trainerId={ratingTrainerModalUser.id}
+          trainerName={ratingTrainerModalUser.name}
+          courseId={ratingTrainerModalUser.courseId}
+          courseTitle={ratingTrainerModalUser.courseTitle}
+          isOpen={!!ratingTrainerModalUser}
+          onClose={() => setRatingTrainerModalUser(null)}
+          onSuccess={() => loadData()}
+        />
+      )}
     </div>
   );
 };

@@ -57,6 +57,19 @@ export const authApi = {
       body: JSON.stringify(payload),
     }),
 
+  googleAuth: (payload: {
+    credential?: string;
+    email?: string;
+    fullName?: string;
+    avatarUrl?: string;
+    role?: string;
+    googleId?: string;
+  }) =>
+    apiRequest<{ message: string; token: string; user: any }>('/auth/google', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
   getProfile: () => apiRequest<{ user: any }>('/auth/profile'),
 
   updateProfile: (data: any) =>
@@ -187,7 +200,44 @@ export const competenciesApi = {
     apiRequest<{ matchedTrainers: any[] }>('/competencies/trainer-matching'),
 
   getLearningPath: () =>
-    apiRequest<{ learningPath: any[] }>('/competencies/learning-path'),
+    apiRequest<{
+      learningPath: import('../types.ts').LearningPathStep[];
+      plan?: import('../types.ts').AiLearningPathPlan;
+      summary?: any;
+      isAiGenerated?: boolean;
+    }>('/competencies/learning-path'),
+
+  generateLearningPath: (params?: {
+    targetRole?: string;
+    weeklyHours?: number;
+    pace?: 'FAST_TRACK' | 'BALANCED' | 'IN_DEPTH';
+    focusCompetencyIds?: string[];
+    customGoalPrompt?: string;
+  }) =>
+    apiRequest<{
+      plan: import('../types.ts').AiLearningPathPlan;
+      learningPath: import('../types.ts').LearningPathStep[];
+      summary: any;
+      generatedBy: 'gemini_ai' | 'smart_sequencer';
+    }>('/competencies/learning-path/generate', {
+      method: 'POST',
+      body: JSON.stringify(params || {}),
+    }),
+
+  resetLearningPath: () =>
+    apiRequest<{ message: string }>('/competencies/learning-path/reset', {
+      method: 'POST',
+    }),
+
+  toggleMilestone: (stepId: string, isCompleted: boolean) =>
+    apiRequest<{
+      message: string;
+      isCompleted: boolean;
+      newlyUnlockedBadges?: import('../types.ts').DigitalBadge[];
+    }>(`/competencies/learning-path/milestones/${stepId}/toggle`, {
+      method: 'POST',
+      body: JSON.stringify({ isCompleted }),
+    }),
 
   create: (data: any) =>
     apiRequest<{ message: string; id: string }>('/competencies', {
@@ -334,4 +384,197 @@ export const announcementsApi = {
     method: 'POST',
     body: JSON.stringify(data),
   }),
+};
+
+// Ratings & Reviews APIs (Trainer, Lecture, Course)
+export const ratingsApi = {
+  getTrainerRating: (trainerId: string) =>
+    apiRequest<import('../types.ts').TrainerPerformanceScore>(`/ratings/trainers/${trainerId}`),
+
+  submitTrainerRating: (
+    trainerId: string,
+    data: {
+      rating: number;
+      communicationRating?: number;
+      knowledgeRating?: number;
+      supportRating?: number;
+      comment?: string;
+      courseId?: string;
+    }
+  ) =>
+    apiRequest<{ message: string; trainerPerformanceScore: number; overallRating: string }>(
+      `/ratings/trainers/${trainerId}`,
+      {
+        method: 'POST',
+        body: JSON.stringify(data),
+      }
+    ),
+
+  getLectureRating: (moduleId: string) =>
+    apiRequest<import('../types.ts').LectureRating>(`/ratings/lectures/${moduleId}`),
+
+  submitLectureRating: (
+    moduleId: string,
+    data: {
+      courseId?: string;
+      rating: number;
+      clarityRating?: number;
+      paceRating?: number;
+      comment?: string;
+    }
+  ) =>
+    apiRequest<{ message: string; moduleId: string }>(`/ratings/lectures/${moduleId}`, {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+
+  submitCourseRating: (courseId: string, data: { rating: number; comment?: string }) =>
+    apiRequest<{ message: string }>(`/ratings/courses/${courseId}`, {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+};
+
+export const trainerRatingsApi = ratingsApi;
+
+// Guidance Providers APIs (Admin Added & Managed Mentors)
+export const guidanceApi = {
+  list: (status?: string) => {
+    const q = status ? `?status=${status}` : '';
+    return apiRequest<{ guidanceProviders: import('../types.ts').GuidanceProvider[] }>(`/guidance-providers${q}`);
+  },
+
+  getById: (id: string) =>
+    apiRequest<{ guidanceProvider: import('../types.ts').GuidanceProvider }>(`/guidance-providers/${id}`),
+
+  create: (data: {
+    name: string;
+    email: string;
+    title: string;
+    expertise: string;
+    department?: string;
+    bio?: string;
+    avatarUrl?: string;
+    availability?: string;
+    status?: 'ACTIVE' | 'INACTIVE';
+  }) =>
+    apiRequest<{ message: string; id: string }>('/guidance-providers', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+
+  update: (id: string, data: Partial<import('../types.ts').GuidanceProvider>) =>
+    apiRequest<{ message: string }>(`/guidance-providers/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    }),
+
+  delete: (id: string) =>
+    apiRequest<{ message: string }>(`/guidance-providers/${id}`, {
+      method: 'DELETE',
+    }),
+};
+
+// Doubt Discussion APIs (With Trainer or Guidance Provider)
+export const doubtsApi = {
+  list: (params?: { status?: string; targetType?: string; courseId?: string }) => {
+    const q = new URLSearchParams();
+    if (params?.status) q.set('status', params.status);
+    if (params?.targetType) q.set('targetType', params.targetType);
+    if (params?.courseId) q.set('courseId', params.courseId);
+    return apiRequest<{ doubts: import('../types.ts').Doubt[] }>(`/doubts?${q.toString()}`);
+  },
+
+  getById: (id: string) =>
+    apiRequest<{ doubt: import('../types.ts').Doubt; replies: import('../types.ts').DoubtReply[] }>(`/doubts/${id}`),
+
+  create: (data: {
+    targetType: 'TRAINER' | 'GUIDANCE_PROVIDER';
+    trainerId?: string | null;
+    guidanceProviderId?: string | null;
+    courseId?: string | null;
+    moduleId?: string | null;
+    title: string;
+    description: string;
+    priority?: 'LOW' | 'NORMAL' | 'URGENT';
+  }) =>
+    apiRequest<{ message: string; doubtId: string }>('/doubts', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+
+  postReply: (doubtId: string, content: string) =>
+    apiRequest<{ message: string; replyId: string; status: string }>(`/doubts/${doubtId}/replies`, {
+      method: 'POST',
+      body: JSON.stringify({ content }),
+    }),
+
+  updateStatus: (doubtId: string, status: string, solutionReplyId?: string) =>
+    apiRequest<{ message: string; status: string }>(`/doubts/${doubtId}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status, solutionReplyId }),
+    }),
+};
+
+// Digital Achievements & Badges APIs
+export const achievementsApi = {
+  getMyBadges: () =>
+    apiRequest<{
+      summary: import('../types.ts').UserAchievementSummary;
+      newlyUnlocked: import('../types.ts').DigitalBadge[];
+    }>('/achievements/my-badges'),
+
+  evaluate: () =>
+    apiRequest<{
+      newlyUnlockedBadges: import('../types.ts').DigitalBadge[];
+      totalXp: number;
+      unlockedCount: number;
+      rankTitle: string;
+    }>('/achievements/evaluate', {
+      method: 'POST',
+    }),
+
+  claimDemo: (badgeId: string) =>
+    apiRequest<{ message: string; badge: import('../types.ts').DigitalBadge }>('/achievements/claim-demo', {
+      method: 'POST',
+      body: JSON.stringify({ badgeId }),
+    }),
+
+  getLeaderboard: (timeframe: 'all_time' | 'monthly' | 'weekly' = 'all_time') =>
+    apiRequest<import('../types.ts').LeaderboardResponse>(`/achievements/leaderboard?timeframe=${timeframe}`),
+};
+
+// Veo Video Generation APIs (Model: veo-3.1-fast-generate-preview)
+export const veoApi = {
+  // Step 1: Start long-running generation
+  generateVideo: (data: { imageBase64: string; prompt?: string; aspectRatio?: '16:9' | '9:16' }) =>
+    apiRequest<{ operationName: string; status: string; aspectRatio: string }>('/generate-video', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+
+  // Step 2: Poll operation status
+  checkStatus: (operationName: string) =>
+    apiRequest<{ done: boolean; error?: any; operationName: string }>('/video-status', {
+      method: 'POST',
+      body: JSON.stringify({ operationName }),
+    }),
+
+  // Step 3: Stream and download the generated MP4
+  downloadVideo: async (operationName: string): Promise<Blob> => {
+    const res = await fetch('/api/video-download', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ operationName }),
+    });
+
+    if (!res.ok) {
+      const errJson = await res.json().catch(() => ({ error: 'Failed to download video stream' }));
+      throw new Error(errJson.error || `Failed to download video (${res.status})`);
+    }
+
+    return await res.blob();
+  },
 };

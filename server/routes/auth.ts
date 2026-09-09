@@ -280,6 +280,205 @@ router.post('/login', authLimiter, async (req: Request, res: Response): Promise<
   }
 });
 
+// 3b. Google Sign-In & Sign-Up Endpoint
+router.post('/google', authLimiter, async (req: Request, res: Response): Promise<void> => {
+  try {
+    let { credential, email, fullName, avatarUrl, role, googleId } = req.body;
+
+    // Decode Google ID Token if passed via credential
+    if (credential && typeof credential === 'string') {
+      try {
+        const parts = credential.split('.');
+        if (parts.length === 3) {
+          const payloadJson = Buffer.from(parts[1], 'base64').toString('utf8');
+          const payload = JSON.parse(payloadJson);
+          if (payload.email) email = payload.email;
+          if (payload.name) fullName = payload.name;
+          if (payload.picture) avatarUrl = payload.picture;
+          if (payload.sub) googleId = payload.sub;
+        }
+      } catch (decodeErr) {
+        console.warn('Unable to decode Google credential token, falling back to direct fields:', decodeErr);
+      }
+    }
+
+    if (!email || typeof email !== 'string' || !email.includes('@')) {
+      res.status(400).json({ error: 'A valid Google email address is required for authentication.' });
+      return;
+    }
+
+    const normalizedEmail = email.trim().toLowerCase();
+    const displayName = (fullName && fullName.trim()) || normalizedEmail.split('@')[0];
+
+    // Check if a user with this email already exists
+    const existingRes = await executeRawSql(
+      `SELECT id, email, role, status, is_email_verified, full_name, avatar_url, organization, department
+       FROM users WHERE email = $1 LIMIT 1`,
+      [normalizedEmail]
+    );
+
+    if (existingRes && existingRes.rows && existingRes.rows.length > 0) {
+      // Existing User - Sign In
+      const user = existingRes.rows[0];
+
+      if (user.status === 'SUSPENDED') {
+        res.status(403).json({
+          error: 'Your account has been suspended by an administrator. Please contact support.',
+          status: 'SUSPENDED',
+        });
+        return;
+      }
+
+      // Update avatar or verification status if updated from Google
+      const updates: string[] = [];
+      const updateParams: any[] = [];
+      let paramIdx = 1;
+
+      if (avatarUrl && !user.avatar_url) {
+        updates.push(`avatar_url = $${paramIdx++}`);
+        updateParams.push(avatarUrl);
+        user.avatar_url = avatarUrl;
+      }
+
+      if (!user.is_email_verified) {
+        updates.push(`is_email_verified = $${paramIdx++}`);
+        updateParams.push(true);
+        user.is_email_verified = true;
+      }
+
+      if (updates.length > 0) {
+        updates.push(`updated_at = NOW()`);
+        updateParams.push(user.id);
+        await executeRawSql(
+          `UPDATE users SET ${updates.join(', ')} WHERE id = $${paramIdx}`,
+          updateParams
+        );
+      }
+
+      const token = generateToken({ id: user.id, email: user.email, role: user.role });
+
+      // Record audit log
+      await recordAuditLog({
+        actorId: user.id,
+        actorEmail: user.email,
+        actorRole: user.role,
+        action: 'USER_LOGIN',
+        targetType: 'USER',
+        targetId: user.id,
+        ipAddress: req.ip,
+        metadata: { provider: 'GOOGLE', googleId: googleId || null, role: user.role },
+      });
+
+      res.json({
+        message: 'Signed in with Google successfully.',
+        token,
+        user: {
+          id: user.id,
+          email: user.email,
+          role: user.role,
+          status: user.status,
+          fullName: user.full_name,
+          avatarUrl: user.avatar_url,
+          organization: user.organization || 'Capacity Connect Hub',
+          department: user.department || 'General',
+          isEmailVerified: true,
+        },
+      });
+      return;
+    }
+
+    // New User - Sign Up with Google
+    const targetRole = role && role.toUpperCase() === 'TRAINER' ? 'TRAINER' : 'TRAINEE';
+    const initialStatus = targetRole === 'TRAINER' ? 'PENDING' : 'APPROVED';
+    const userId = (targetRole === 'TRAINER' ? 'tr_' : 'te_') + crypto.randomUUID().replace(/-/g, '').slice(0, 16);
+
+    // Generate random secure password hash for account schema compatibility
+    const dummyPassword = crypto.randomBytes(32).toString('hex');
+    const salt = await bcrypt.genSalt(10);
+    const passwordHash = await bcrypt.hash(dummyPassword, salt);
+
+    await executeRawSql(
+      `INSERT INTO users (
+        id, email, password_hash, role, status, is_email_verified,
+        full_name, avatar_url, organization, department, created_at, updated_at
+      ) VALUES ($1, $2, $3, $4, $5, TRUE, $6, $7, $8, $9, NOW(), NOW())`,
+      [
+        userId,
+        normalizedEmail,
+        passwordHash,
+        targetRole,
+        initialStatus,
+        displayName,
+        avatarUrl || null,
+        'Capacity Connect Hub',
+        targetRole === 'TRAINER' ? 'Instructional' : 'Professional Development',
+      ]
+    );
+
+    // If Trainer registered via Google, create approval notification
+    if (initialStatus === 'PENDING') {
+      const notifId = 'notif_' + crypto.randomUUID().replace(/-/g, '').slice(0, 16);
+      await executeRawSql(
+        `INSERT INTO notifications (id, userId, title, message, type, is_read, created_at)
+         VALUES ($1, $2, $3, $4, $5, FALSE, NOW())`,
+        [
+          notifId,
+          userId,
+          'Trainer Application Received (Google)',
+          'Your Trainer registration via Google has been submitted for administrative review.',
+          'INFO',
+        ]
+      );
+    }
+
+    // Record registration audit log
+    await recordAuditLog({
+      actorId: userId,
+      actorEmail: normalizedEmail,
+      actorRole: targetRole,
+      action: 'USER_REGISTERED',
+      targetType: 'USER',
+      targetId: userId,
+      ipAddress: req.ip,
+      metadata: { provider: 'GOOGLE', googleId: googleId || null, role: targetRole, status: initialStatus },
+    });
+
+    const token = generateToken({ id: userId, email: normalizedEmail, role: targetRole });
+
+    res.status(201).json({
+      message: 'Google account registered and logged in successfully.',
+      token,
+      user: {
+        id: userId,
+        email: normalizedEmail,
+        role: targetRole,
+        status: initialStatus,
+        fullName: displayName,
+        avatarUrl: avatarUrl || null,
+        organization: 'Capacity Connect Hub',
+        department: targetRole === 'TRAINER' ? 'Instructional' : 'Professional Development',
+        isEmailVerified: true,
+      },
+    });
+  } catch (error: any) {
+    console.error('[Google Auth Error]:', error);
+    res.status(500).json({ error: 'Google authentication failed: ' + error.message });
+  }
+});
+
+// Route aliases for /register -> /signup and /profile -> /me
+router.post('/register', authLimiter, (req, res, next) => {
+  (router as any).handle({ ...req, url: '/signup' }, res, next);
+});
+
+router.get('/profile', authenticateUser, (req, res, next) => {
+  (router as any).handle({ ...req, url: '/me' }, res, next);
+});
+
+router.put('/profile', authenticateUser, (req, res, next) => {
+  (router as any).handle({ ...req, url: '/me' }, res, next);
+});
+
 // 4. Get Current Authenticated Profile
 router.get('/me', authenticateUser, async (req: Request, res: Response): Promise<void> => {
   try {

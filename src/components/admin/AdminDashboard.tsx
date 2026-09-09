@@ -17,6 +17,7 @@ import {
   Eye,
   Sliders,
   Sparkles,
+  Home,
 } from 'lucide-react';
 import {
   analyticsApi,
@@ -27,10 +28,16 @@ import {
   apiRequest,
 } from '../../lib/api.ts';
 import { AdminAnalyticsData, User, Certificate, AuditLogItem } from '../../types.ts';
+import { GuidanceProviderManagement } from '../guidance/GuidanceProviderManagement.tsx';
+import { TrainerRatingBadge } from '../ratings/TrainerRatingBadge.tsx';
 
-export const AdminDashboard: React.FC = () => {
+interface AdminDashboardProps {
+  onNavigateHome?: () => void;
+}
+
+export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigateHome }) => {
   const [activeTab, setActiveTab] = useState<
-    'overview' | 'users' | 'approvals' | 'certificates' | 'audit' | 'settings'
+    'overview' | 'users' | 'approvals' | 'certificates' | 'audit' | 'settings' | 'guidance'
   >('overview');
 
   const [stats, setStats] = useState<AdminAnalyticsData | null>(null);
@@ -237,6 +244,17 @@ export const AdminDashboard: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-2">
+            {onNavigateHome && (
+              <button
+                id="admin-home-btn"
+                onClick={onNavigateHome}
+                className="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold flex items-center gap-1.5 transition-colors border border-white/15"
+                title="Return to Home"
+              >
+                <Home className="w-3.5 h-3.5 text-blue-400" />
+                <span>Home</span>
+              </button>
+            )}
             <button
               id="admin-new-announcement-btn"
               onClick={() => setShowAnnounceModal(true)}
@@ -322,6 +340,16 @@ export const AdminDashboard: React.FC = () => {
             }`}
           >
             Certificates & Revocations
+          </button>
+          <button
+            onClick={() => setActiveTab('guidance')}
+            className={`pb-3 px-3.5 text-xs font-semibold border-b-2 whitespace-nowrap transition-colors flex items-center gap-1.5 ${
+              activeTab === 'guidance'
+                ? 'border-blue-500 text-blue-400 font-bold'
+                : 'border-transparent text-white/50 hover:text-white'
+            }`}
+          >
+            Guidance Providers & Mentors
           </button>
           <button
             onClick={() => setActiveTab('audit')}
@@ -927,6 +955,9 @@ export const AdminDashboard: React.FC = () => {
             </div>
           </div>
         )}
+
+        {/* TAB: GUIDANCE PROVIDERS & MENTOR DIRECTORY */}
+        {activeTab === 'guidance' && <GuidanceProviderManagement />}
       </div>
 
       {/* Reject Reason Modal */}

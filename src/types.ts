@@ -301,11 +301,323 @@ export interface TraineeStreakData {
 
 export type CompetencyGap = TraineeCompetencyGap | any;
 
+export interface TraineeStudyDay {
+  date: string;
+  day: string;
+  hours: number;
+  cumulativeHours: number;
+  progressPercentage: number;
+  modulesCompleted?: number;
+}
+
+export interface TraineeCourseProgressItem {
+  courseId: string;
+  courseTitle: string;
+  category: string;
+  progress: number;
+  hoursStudied: number;
+  totalHours: number;
+  status: 'COMPLETED' | 'IN_PROGRESS' | 'NOT_STARTED';
+}
+
 export interface TraineeAnalyticsData {
   learningStreakDays?: number;
   totalMinutesLearned?: number;
+  totalHoursLearned?: number;
   completedCoursesCount?: number;
   inProgressCoursesCount?: number;
   certificatesCount?: number;
   averageScore?: number;
+  overallProgress?: number;
+  weeklyGoalHours?: number;
+  weeklyHoursLogged?: number;
+  studyHoursHistory?: TraineeStudyDay[];
+  courseProgressBreakdown?: TraineeCourseProgressItem[];
+  courses?: {
+    enrolled: number;
+    completed: number;
+    avgProgress: number;
+  };
+  streak?: {
+    currentStreak: number;
+    totalDays: number;
+    totalDurationMinutes: number;
+    lastActiveDate: string | null;
+  };
+  assessments?: {
+    totalTaken: number;
+    passed: number;
+    avgScore: number;
+  };
+  certificatesEarned?: number;
 }
+
+export interface GuidanceProvider {
+  id: string;
+  name: string;
+  email: string;
+  title: string;
+  expertise: string;
+  department?: string;
+  bio?: string | null;
+  avatar_url?: string | null;
+  avatarUrl?: string | null;
+  availability?: string;
+  status: 'ACTIVE' | 'INACTIVE';
+  doubtsCount?: number;
+  resolvedDoubtsCount?: number;
+  createdAt?: string;
+}
+
+export interface TrainerPerformanceScore {
+  performanceScore: number;
+  overallRating: string;
+  totalReviews: number;
+  breakdown: {
+    satisfaction: number;
+    lectureExcellence: number;
+    completionRate: number;
+    doubtResponsiveness: number;
+  };
+  metrics: {
+    communicationRating: string;
+    knowledgeRating: string;
+    supportRating: string;
+    totalLectureReviews: number;
+    avgLectureRating: string;
+  };
+  distribution: Record<number, number>;
+  reviews?: TrainerReview[];
+  userReview?: TrainerReview | null;
+}
+
+export interface TrainerReview {
+  id: string;
+  rating: number;
+  communication_rating: number;
+  knowledge_rating: number;
+  support_rating: number;
+  comment?: string | null;
+  created_at: string;
+  trainee_name: string;
+  trainee_avatar?: string | null;
+  course_title?: string | null;
+}
+
+export interface LectureRating {
+  moduleId: string;
+  totalReviews: number;
+  avgRating: string;
+  avgClarity: string;
+  avgPace: string;
+  reviews: Array<{
+    id: string;
+    rating: number;
+    clarity_rating: number;
+    pace_rating: number;
+    comment?: string | null;
+    created_at: string;
+    author_name: string;
+    author_avatar?: string | null;
+  }>;
+  userRating?: {
+    id: string;
+    rating: number;
+    clarity_rating: number;
+    pace_rating: number;
+    comment?: string | null;
+    created_at: string;
+  } | null;
+}
+
+export interface Doubt {
+  id: string;
+  trainee_id: string;
+  target_type: 'TRAINER' | 'GUIDANCE_PROVIDER';
+  trainer_id?: string | null;
+  guidance_provider_id?: string | null;
+  course_id?: string | null;
+  module_id?: string | null;
+  title: string;
+  description: string;
+  priority: 'LOW' | 'NORMAL' | 'URGENT';
+  status: 'OPEN' | 'IN_PROGRESS' | 'ANSWERED' | 'RESOLVED';
+  created_at: string;
+  updated_at: string;
+  trainee_name?: string;
+  trainee_avatar?: string | null;
+  trainer_name?: string | null;
+  trainer_avatar?: string | null;
+  guidance_provider_name?: string | null;
+  guidance_provider_title?: string | null;
+  guidance_provider_avatar?: string | null;
+  course_title?: string | null;
+  module_title?: string | null;
+  repliesCount?: number;
+}
+
+export interface DoubtReply {
+  id: string;
+  doubt_id: string;
+  author_id: string;
+  author_name: string;
+  author_role: UserRole | 'GUIDANCE_PROVIDER';
+  author_avatar?: string | null;
+  content: string;
+  is_solution: boolean;
+  created_at: string;
+}
+
+export interface LearningPathStep {
+  id: string;
+  stepNumber: number;
+  phase: 'FOUNDATION' | 'CORE' | 'MASTERY';
+  competencyId: string;
+  competencyName: string;
+  code: string;
+  category: string;
+  currentLevel: CompetencyLevel;
+  targetLevel: CompetencyLevel;
+  gapScore: number;
+  priority: 'LOW' | 'MODERATE' | 'HIGH' | 'CRITICAL';
+  estimatedHours: number;
+  rationale?: string;
+  practicalProject?: string;
+  keyTopics?: string[];
+  verificationCriteria?: string;
+  matchedCourseId?: string | null;
+  course?: {
+    id: string;
+    title: string;
+    category?: string;
+    difficulty?: CourseDifficulty;
+  } | null;
+  trainer?: {
+    id: string;
+    fullName: string;
+    expertise?: string;
+  } | null;
+  status: 'RECOMMENDED' | 'IN_PROGRESS' | 'COMPLETED';
+  progress: number;
+}
+
+export interface AiLearningPathPlan {
+  id?: string;
+  title: string;
+  targetRole: string;
+  pace: 'FAST_TRACK' | 'BALANCED' | 'IN_DEPTH';
+  weeklyHours: number;
+  pedagogicalRationale: string;
+  summary: string;
+  totalEstimatedHours: number;
+  estimatedWeeks: number;
+  generatedBy: 'gemini_ai' | 'smart_sequencer';
+  milestones: LearningPathStep[];
+  createdAt?: string;
+  isActive?: boolean;
+}
+
+// Digital Badge & Achievement Types
+export type BadgeTier = 'BRONZE' | 'SILVER' | 'GOLD' | 'PLATINUM' | 'DIAMOND';
+export type BadgeCategory = 'LEARNING_PATH' | 'MILESTONES' | 'COURSES' | 'ASSESSMENTS' | 'STREAKS' | 'COMMUNITY';
+
+export interface DigitalBadge {
+  id: string;
+  title: string;
+  description: string;
+  category: BadgeCategory;
+  tier: BadgeTier;
+  iconName: string;
+  criteria: string;
+  xpReward: number;
+  rarity: 'Common' | 'Rare' | 'Epic' | 'Legendary';
+  unlockedAt?: string | null;
+  isUnlocked: boolean;
+  progress: number; // 0 - 100
+  targetCount: number;
+  currentCount: number;
+  milestoneContext?: string;
+  verificationHash: string;
+  colorScheme: {
+    accent: string;
+    border: string;
+    bg: string;
+    gradient: string;
+  };
+}
+
+export interface UserAchievementSummary {
+  totalBadges: number;
+  unlockedCount: number;
+  totalXp: number;
+  rankTitle: string;
+  nextTierBadges: DigitalBadge[];
+  recentUnlocks: DigitalBadge[];
+  badges: DigitalBadge[];
+}
+
+export interface VeoVideoGenerationRequest {
+  imageBase64: string;
+  prompt?: string;
+  aspectRatio: '16:9' | '9:16';
+}
+
+export interface VeoGeneratedVideoItem {
+  id: string;
+  videoUrl: string;
+  prompt?: string;
+  aspectRatio: '16:9' | '9:16';
+  thumbnailUrl?: string;
+  badgeId?: string;
+  badgeTitle?: string;
+  createdAt: string;
+}
+
+export interface LeaderboardEntry {
+  userId: string;
+  fullName: string;
+  avatarUrl?: string;
+  email?: string;
+  organization?: string;
+  department?: string;
+  rank: number;
+  previousRank?: number;
+  totalBadges: number;
+  totalXp: number;
+  rankTitle: string;
+  completedMilestones: number;
+  streakDays: number;
+  topBadge?: {
+    id: string;
+    title: string;
+    iconName: string;
+    tier: BadgeTier;
+  };
+  badgeBreakdown: {
+    diamond: number;
+    platinum: number;
+    gold: number;
+    silver: number;
+    bronze: number;
+  };
+  isCurrentUser: boolean;
+  highlightAchievement?: string;
+}
+
+export interface LeaderboardResponse {
+  timeframe: 'all_time' | 'monthly' | 'weekly';
+  leaderboard: LeaderboardEntry[];
+  currentUserRank: (LeaderboardEntry & {
+    percentile?: string;
+    aheadOfCount?: number;
+    xpToNextRank?: number;
+    nextRankUser?: string;
+  }) | null;
+  cohortStats: {
+    totalTrainees: number;
+    totalAchievementsEarned: number;
+    averageBadgesPerTrainee: number;
+    topCategory: string;
+  };
+}
+

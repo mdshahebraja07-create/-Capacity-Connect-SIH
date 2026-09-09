@@ -3,9 +3,21 @@
 @layer base {
   html,
   body {
-    font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     min-height: 100%;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
     transition: background-color 0.25s ease, color 0.25s ease;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: 'Outfit', 'Plus Jakarta Sans', sans-serif;
+    letter-spacing: -0.02em;
+  }
+
+  code, pre, .font-mono {
+    font-family: 'JetBrains Mono', monospace;
   }
 
   html.dark,
@@ -55,79 +67,384 @@
   }
 }
 
-/* Light Mode Frosted Glass Adaptations */
+/* ==========================================================================
+   SMOOTH ANIMATIONS & CURSOR FEEL ON HOVER (IMAGES, CARDS, BUTTONS & ALL)
+   ========================================================================== */
+
+/* Universal Image Hover Micro-interaction */
+img {
+  transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1), filter 0.35s ease, box-shadow 0.35s ease;
+  will-change: transform;
+}
+img:hover,
+.group:hover img,
+.image-zoom:hover img {
+  transform: scale(1.045);
+  filter: brightness(1.03) contrast(1.02);
+}
+
+/* Universal Button Tactile Micro-interaction */
+button:not(:disabled) {
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+              box-shadow 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+              background-color 0.2s ease,
+              border-color 0.2s ease,
+              color 0.2s ease;
+}
+button:not(:disabled):hover {
+  transform: translateY(-1.5px);
+}
+button:not(:disabled):active {
+  transform: translateY(0.5px) scale(0.985);
+}
+
+/* Universal Card Lift & Ambient Illumination */
+[id*="card-"],
+.card-hover,
+[id*="course-card-"],
+[id*="trainer-profile-card-"],
+[id*="competency-card-"],
+[id*="doubt-thread-"] {
+  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+              box-shadow 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+              border-color 0.25s ease,
+              background-color 0.25s ease !important;
+}
+
+[id*="card-"]:hover,
+.card-hover:hover,
+[id*="course-card-"]:hover,
+[id*="trainer-profile-card-"]:hover,
+[id*="competency-card-"]:hover,
+[id*="doubt-thread-"]:hover {
+  transform: translateY(-3.5px);
+}
+
+html.dark [id*="card-"]:hover,
+html.dark .card-hover:hover,
+html.dark [id*="course-card-"]:hover,
+html.dark [id*="trainer-profile-card-"]:hover {
+  box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.6), 0 0 24px -2px rgba(59, 130, 246, 0.15) !important;
+  border-color: rgba(255, 255, 255, 0.25) !important;
+}
+
+html.light [id*="card-"]:hover,
+html.light .card-hover:hover,
+html.light [id*="course-card-"]:hover,
+html.light [id*="trainer-profile-card-"]:hover {
+  box-shadow: 0 20px 40px -10px rgba(15, 23, 42, 0.12), 0 6px 18px -3px rgba(15, 23, 42, 0.08) !important;
+  border-color: rgba(59, 130, 246, 0.35) !important;
+}
+
+html.light [id*="trainer-profile-card-"] {
+  color: #0f172a;
+}
+
+html.light [id*="trainer-profile-card-"] .text-amber-900,
+html.light [id*="trainer-profile-card-"] .text-amber-950 {
+  color: #451a03 !important;
+  font-weight: 700 !important;
+}
+
+/* Inputs, Textareas, and Select Fields Smooth Hover & Focus */
+input:not([type="checkbox"]):not([type="radio"]),
+textarea,
+select {
+  transition: border-color 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+              box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+              background-color 0.2s ease,
+              transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+input:not([type="checkbox"]):not([type="radio"]):hover,
+textarea:hover,
+select:hover {
+  border-color: rgba(59, 130, 246, 0.5) !important;
+}
+input:not([type="checkbox"]):not([type="radio"]):focus,
+textarea:focus,
+select:focus {
+  transform: translateY(-0.5px);
+}
+
+/* Badges, Tabs, Links and Quick Pills Hover Transition */
+a,
+nav button,
+.badge-interactive,
+[role="tab"] {
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+a:hover,
+nav button:hover,
+.badge-interactive:hover {
+  transform: translateY(-1px);
+}
+
+/* ==========================================================================
+   LIGHT MODE SURFACE & HIGH CONTRAST BRIGHT TEXT ENHANCEMENTS
+   ========================================================================== */
+
+/* Clean, crisp surfaces in Light Mode */
 html.light .bg-\[\#0c0d12\] {
   background-color: #ffffff !important;
 }
 html.light .bg-\[\#0c0d12\]\/75,
-html.light .bg-\[\#0c0d12\]\/95 {
-  background-color: rgba(255, 255, 255, 0.88) !important;
-  backdrop-filter: blur(16px);
+html.light .bg-\[\#0c0d12\]\/95,
+html.light .bg-\[\#0c0d12\]\/80,
+html.light .bg-\[\#0c0d12\]\/90 {
+  background-color: rgba(255, 255, 255, 0.94) !important;
+  backdrop-filter: blur(20px);
 }
 html.light .bg-\[\#14161f\] {
-  background-color: #f1f5f9 !important;
+  background-color: #f8fafc !important;
 }
 html.light .bg-white\/5 {
-  background-color: rgba(255, 255, 255, 0.78) !important;
-  box-shadow: 0 10px 30px -5px rgba(15, 23, 42, 0.06);
+  background-color: #ffffff !important;
+  border: 1px solid rgba(15, 23, 42, 0.08) !important;
+  box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.05), 0 1px 3px 0 rgba(15, 23, 42, 0.03);
 }
 html.light .bg-white\/8,
 html.light .bg-white\/10 {
-  background-color: rgba(241, 245, 249, 0.9) !important;
+  background-color: #f1f5f9 !important;
+  border-color: rgba(15, 23, 42, 0.1) !important;
 }
 html.light .bg-white\/2 {
-  background-color: rgba(248, 250, 252, 0.6) !important;
+  background-color: #f8fafc !important;
 }
 html.light .border-white\/5,
 html.light .border-white\/10,
 html.light .border-white\/15,
-html.light .border-white\/20 {
-  border-color: rgba(15, 23, 42, 0.1) !important;
+html.light .border-white\/20,
+html.light .border-white\/30 {
+  border-color: rgba(15, 23, 42, 0.12) !important;
 }
 
-/* Text adaptations in Light Mode */
+/* Text adaptations in Light Mode: Bright, crisp, high-contrast, perfectly legible */
+html.light {
+  color-scheme: light;
+}
+
+/* Headings in Light Mode: Sharp solid Slate 900 */
+html.light h1,
+html.light h2,
+html.light h3,
+html.light h4,
+html.light h5,
+html.light h6 {
+  color: #0f172a !important;
+  font-weight: 700;
+}
+
+/* Form Labels in Light Mode: Crisp Slate 900, highly readable */
+html.light label {
+  color: #0f172a !important;
+  font-weight: 600;
+}
+
+/* Default light mode text conversion for elements on light surfaces */
+html.light .text-white:not(.keep-white):not([class*="bg-blue"]):not([class*="bg-indigo"]):not([class*="bg-gradient"]):not([class*="bg-rose"]):not([class*="bg-emerald"]):not([class*="bg-purple"]):not([class*="bg-slate-900"]):not([class*="bg-slate-950"]):not([class*="bg-slate-800"]) {
+  color: #0f172a !important;
+}
+
+/* Elevated contrast steps for secondary text on light backgrounds */
+html.light .text-white\/90:not(.keep-white):not([class*="bg-blue"]):not([class*="bg-emerald"]):not([class*="bg-rose"]):not([class*="bg-indigo"]):not([class*="bg-slate-9"]):not([class*="bg-slate-8"]) {
+  color: #1e293b !important;
+  font-weight: 600;
+}
+html.light .text-white\/80:not(.keep-white):not([class*="bg-blue"]):not([class*="bg-emerald"]):not([class*="bg-rose"]):not([class*="bg-indigo"]):not([class*="bg-slate-9"]):not([class*="bg-slate-8"]) {
+  color: #1e293b !important;
+}
+html.light .text-white\/70:not(.keep-white):not([class*="bg-blue"]):not([class*="bg-emerald"]):not([class*="bg-rose"]):not([class*="bg-indigo"]):not([class*="bg-slate-9"]):not([class*="bg-slate-8"]) {
+  color: #334155 !important;
+}
+html.light .text-white\/60:not(.keep-white):not([class*="bg-blue"]):not([class*="bg-emerald"]):not([class*="bg-rose"]):not([class*="bg-indigo"]):not([class*="bg-slate-9"]):not([class*="bg-slate-8"]) {
+  color: #334155 !important;
+}
+html.light .text-white\/50:not(.keep-white):not([class*="bg-blue"]):not([class*="bg-emerald"]):not([class*="bg-rose"]):not([class*="bg-indigo"]):not([class*="bg-slate-9"]):not([class*="bg-slate-8"]) {
+  color: #475569 !important;
+}
+html.light .text-white\/40:not(.keep-white):not([class*="bg-blue"]):not([class*="bg-emerald"]):not([class*="bg-rose"]):not([class*="bg-indigo"]):not([class*="bg-slate-9"]):not([class*="bg-slate-8"]) {
+  color: #475569 !important;
+}
+html.light .text-white\/30:not(.keep-white):not([class*="bg-blue"]):not([class*="bg-emerald"]):not([class*="bg-rose"]):not([class*="bg-indigo"]):not([class*="bg-slate-9"]):not([class*="bg-slate-8"]),
+html.light .text-white\/20:not(.keep-white):not([class*="bg-blue"]):not([class*="bg-emerald"]):not([class*="bg-rose"]):not([class*="bg-indigo"]):not([class*="bg-slate-9"]):not([class*="bg-slate-8"]) {
+  color: #64748b !important;
+}
+
+/* GUARANTEE: Text inside dark containers, dark buttons, or gradient elements MUST STAY CRISP BRIGHT WHITE in Light Mode */
 html.light .keep-white,
-html.light #footer-brand-header,
-html.light #footer-brand-header *,
-html.light #footer-bottom-bar,
-html.light #footer-bottom-bar * {
+html.light .keep-white *,
+html.light button.bg-blue-600,
+html.light button.bg-blue-600 *,
+html.light button.bg-emerald-600,
+html.light button.bg-emerald-600 *,
+html.light button.bg-indigo-600,
+html.light button.bg-indigo-600 *,
+html.light button.bg-rose-600,
+html.light button.bg-rose-600 *,
+html.light button.bg-purple-600,
+html.light button.bg-purple-600 *,
+html.light button.bg-slate-900,
+html.light button.bg-slate-900 *,
+html.light button.bg-slate-950,
+html.light button.bg-slate-950 *,
+html.light .bg-slate-900:not(#auth-modal-dialog) .keep-white-on-dark,
+html.light .bg-slate-950:not(#auth-modal-dialog) .keep-white-on-dark,
+html.light [class*="bg-gradient-to"] .text-white {
   color: #ffffff !important;
 }
 
-html.light .text-white:not(.keep-white):not([class*="bg-blue"]):not([class*="bg-indigo"]):not([class*="bg-gradient"]):not([class*="bg-rose"]):not([class*="bg-emerald"]):not([class*="bg-purple"]):not([class*="bg-slate-900"]) {
-  color: #0f172a !important;
-}
-html.light .text-white\/90,
-html.light .text-white\/80 {
-  color: #334155 !important;
-}
-html.light .text-white\/70,
-html.light .text-white\/60 {
-  color: #475569 !important;
-}
-html.light .text-white\/50,
-html.light .text-white\/40 {
-  color: #64748b !important;
-}
-html.light .text-white\/30,
-html.light .text-white\/20 {
-  color: #94a3b8 !important;
+/* Light Mode Footer: Bright, legible, high-contrast text and clean borders */
+html.light #app-main-footer,
+[data-theme="light"] #app-main-footer,
+.light #app-main-footer {
+  background-color: #f1f5f9 !important;
+  border-top: 1.5px solid #cbd5e1 !important;
+  color: #1e293b !important;
 }
 
-/* Form fields in Light Mode */
+html.light #footer-brand-title,
+[data-theme="light"] #footer-brand-title,
+.light #footer-brand-title,
+html.light #footer-platform-heading,
+[data-theme="light"] #footer-platform-heading,
+.light #footer-platform-heading,
+html.light #footer-focus-heading,
+[data-theme="light"] #footer-focus-heading,
+.light #footer-focus-heading,
+html.light #footer-integrity-heading,
+[data-theme="light"] #footer-integrity-heading,
+.light #footer-integrity-heading {
+  color: #0f172a !important;
+  font-weight: 800 !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+}
+
+html.light #footer-brand-description,
+[data-theme="light"] #footer-brand-description,
+.light #footer-brand-description,
+html.light #footer-section-platform button,
+[data-theme="light"] #footer-section-platform button,
+.light #footer-section-platform button,
+html.light #footer-section-focus-areas li,
+[data-theme="light"] #footer-section-focus-areas li,
+.light #footer-section-focus-areas li,
+html.light #footer-section-integrity span,
+[data-theme="light"] #footer-section-integrity span,
+.light #footer-section-integrity span {
+  color: #334155 !important;
+  font-weight: 500 !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+}
+
+html.light #footer-section-platform button:hover,
+[data-theme="light"] #footer-section-platform button:hover,
+.light #footer-section-platform button:hover {
+  color: #1d4ed8 !important;
+}
+
+html.light #footer-bottom-bar,
+[data-theme="light"] #footer-bottom-bar,
+.light #footer-bottom-bar,
+html.light #footer-bottom-bar *,
+[data-theme="light"] #footer-bottom-bar *,
+.light #footer-bottom-bar * {
+  color: #475569 !important;
+  border-color: #cbd5e1 !important;
+}
+
+/* Light Mode Badges: High-contrast, punchy vibrant text on pastel background */
+html.light .text-emerald-300,
+html.light .text-emerald-400 {
+  color: #047857 !important;
+  font-weight: 600;
+}
+html.light .bg-emerald-500\/10,
+html.light .bg-emerald-500\/20 {
+  background-color: #ecfdf5 !important;
+  border-color: #a7f3d0 !important;
+}
+
+html.light .text-blue-300,
+html.light .text-blue-400 {
+  color: #1d4ed8 !important;
+  font-weight: 600;
+}
+html.light .bg-blue-500\/10,
+html.light .bg-blue-500\/20 {
+  background-color: #eff6ff !important;
+  border-color: #bfdbfe !important;
+}
+
+html.light .text-amber-300,
+html.light .text-amber-400 {
+  color: #b45309 !important;
+  font-weight: 600;
+}
+html.light .bg-amber-500\/10,
+html.light .bg-amber-500\/20 {
+  background-color: #fffbeb !important;
+  border-color: #fde68a !important;
+}
+
+html.light .text-rose-300,
+html.light .text-rose-400 {
+  color: #b91c1c !important;
+  font-weight: 600;
+}
+html.light .bg-rose-500\/10,
+html.light .bg-rose-500\/20 {
+  background-color: #fff1f2 !important;
+  border-color: #fecdd3 !important;
+}
+
+html.light .text-indigo-300,
+html.light .text-indigo-400 {
+  color: #4338ca !important;
+  font-weight: 600;
+}
+html.light .bg-indigo-500\/10,
+html.light .bg-indigo-500\/20 {
+  background-color: #eef2ff !important;
+  border-color: #c7d2fe !important;
+}
+
+html.light .text-purple-300,
+html.light .text-purple-400 {
+  color: #6d28d9 !important;
+  font-weight: 600;
+}
+html.light .bg-purple-500\/10,
+html.light .bg-purple-500\/20 {
+  background-color: #faf5ff !important;
+  border-color: #e9d5ff !important;
+}
+
+/* Light Mode Input & Form Controls: Ultra crisp and bright */
 html.light input:not([type="checkbox"]):not([type="radio"]),
 html.light textarea,
 html.light select {
   background-color: #ffffff !important;
-  border-color: #cbd5e1 !important;
+  border: 1.5px solid #cbd5e1 !important;
   color: #0f172a !important;
+  font-weight: 500 !important;
+  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05) !important;
+}
+html.light input:not([type="checkbox"]):not([type="radio"]):focus,
+html.light textarea:focus,
+html.light select:focus {
+  border-color: #3b82f6 !important;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2) !important;
 }
 html.light input::placeholder,
 html.light textarea::placeholder {
-  color: #94a3b8 !important;
+  color: #64748b !important;
+  opacity: 1 !important;
+  font-weight: 400;
 }
 
-/* CTA buttons in Light Mode */
+/* Light Mode CTA Primary Buttons */
 html.light button.bg-white.text-slate-950,
 html.light .bg-white.text-slate-950 {
   background-color: #0f172a !important;
@@ -137,4 +454,42 @@ html.light .bg-white.text-slate-950 {
 html.light button.bg-white.text-slate-950:hover,
 html.light .bg-white.text-slate-950:hover {
   background-color: #1e293b !important;
+  box-shadow: 0 8px 20px 0 rgba(15, 23, 42, 0.3) !important;
+}
+
+/* Light Mode Gradient Headlines: Rich, punchy, high-contrast gradient */
+html.light .bg-clip-text.bg-gradient-to-r {
+  background-image: linear-gradient(to right, #1d4ed8, #4338ca, #6d28d9) !important;
+}
+
+/* Interactive Icon Micro-interactions */
+button:hover svg,
+.group:hover svg:not(.lucide-x) {
+  transform: scale(1.08);
+}
+button svg,
+.group svg {
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Modal Dialog in Light Mode: Pure clean white card with rich elevation */
+html.light #auth-modal-dialog,
+html.light [id$="-dialog"],
+html.light [role="dialog"] > div {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  border: 1px solid rgba(15, 23, 42, 0.12) !important;
+  box-shadow: 0 25px 60px -15px rgba(15, 23, 42, 0.25) !important;
+}
+
+html.light #auth-modal-dialog .sticky {
+  background-color: rgba(255, 255, 255, 0.96) !important;
+  border-bottom-color: rgba(15, 23, 42, 0.1) !important;
+}
+
+#auth-modal-dialog,
+#auth-modal-backdrop,
+#google-account-chooser-modal > div {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
 }

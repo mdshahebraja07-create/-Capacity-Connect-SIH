@@ -18,6 +18,9 @@ import {
   Sparkles,
   Eye,
   Download,
+  Star,
+  MessageSquare,
+  Home,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.tsx';
 import {
@@ -30,12 +33,20 @@ import {
 import { Course, Assessment, ResourceItem, Competency } from '../../types.ts';
 import { QuizGeneratorModal, QuizData } from '../common/QuizGeneratorModal.tsx';
 import { ResourceViewerModal } from '../common/ResourceViewerModal.tsx';
+import { TrainerRatingsView } from './TrainerRatingsView.tsx';
+import { DoubtDiscussionHub } from '../doubts/DoubtDiscussionHub.tsx';
 
-export const TrainerDashboard: React.FC = () => {
+interface TrainerDashboardProps {
+  onNavigateHome?: () => void;
+}
+
+export const TrainerDashboard: React.FC<TrainerDashboardProps> = ({ onNavigateHome }) => {
   const { user } = useAuth();
   const isPending = user?.status === 'PENDING';
 
-  const [activeTab, setActiveTab] = useState<'courses' | 'assessments' | 'resources'>('courses');
+  const [activeTab, setActiveTab] = useState<
+    'courses' | 'assessments' | 'resources' | 'doubts' | 'ratings'
+  >('courses');
   const [trainerStats, setTrainerStats] = useState<any>(null);
 
   // Courses
@@ -318,10 +329,22 @@ export const TrainerDashboard: React.FC = () => {
               </div>
             </div>
 
-            <div className="mt-6 text-xs text-white/40">
-              Need immediate access for evaluation? Switch to the{' '}
-              <span className="font-bold text-white">Admin Portal</span> or{' '}
-              <span className="font-bold text-white">Approved Trainer</span> via the demo menu in the navbar.
+            <div className="mt-6 flex flex-col sm:flex-row items-center justify-center gap-3">
+              {onNavigateHome && (
+                <button
+                  id="pending-trainer-home-btn"
+                  onClick={onNavigateHome}
+                  className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold flex items-center gap-1.5 transition-colors border border-white/15"
+                >
+                  <Home className="w-4 h-4 text-blue-400" />
+                  <span>Return to Home</span>
+                </button>
+              )}
+              <div className="text-xs text-white/40">
+                Need immediate access for evaluation? Switch to the{' '}
+                <span className="font-bold text-white">Admin Portal</span> or{' '}
+                <span className="font-bold text-white">Approved Trainer</span> via the demo menu in the navbar.
+              </div>
             </div>
           </div>
         </div>
@@ -351,6 +374,17 @@ export const TrainerDashboard: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-2">
+            {onNavigateHome && (
+              <button
+                id="trainer-home-btn"
+                onClick={onNavigateHome}
+                className="px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold flex items-center gap-1.5 transition-colors border border-white/15"
+                title="Return to Home"
+              >
+                <Home className="w-4 h-4 text-blue-400" />
+                <span>Home</span>
+              </button>
+            )}
             <button
               id="trainer-new-course-btn"
               onClick={() => setShowCreateCourse(true)}
@@ -442,6 +476,28 @@ export const TrainerDashboard: React.FC = () => {
             }`}
           >
             Resource Library & Versioning ({resources.length})
+          </button>
+          <button
+            onClick={() => setActiveTab('doubts')}
+            className={`pb-3 px-4 text-xs font-semibold border-b-2 transition-colors flex items-center gap-1.5 ${
+              activeTab === 'doubts'
+                ? 'border-blue-400 text-blue-400 font-bold'
+                : 'border-transparent text-white/50 hover:text-white'
+            }`}
+          >
+            <MessageSquare className="w-3.5 h-3.5" />
+            <span>Doubt Discussions</span>
+          </button>
+          <button
+            onClick={() => setActiveTab('ratings')}
+            className={`pb-3 px-4 text-xs font-semibold border-b-2 transition-colors flex items-center gap-1.5 ${
+              activeTab === 'ratings'
+                ? 'border-blue-400 text-blue-400 font-bold'
+                : 'border-transparent text-white/50 hover:text-white'
+            }`}
+          >
+            <Star className="w-3.5 h-3.5" />
+            <span>Ratings & Performance Score</span>
           </button>
         </div>
 
@@ -811,6 +867,12 @@ export const TrainerDashboard: React.FC = () => {
             </div>
           </div>
         )}
+
+        {/* TAB 4: DOUBT DISCUSSIONS */}
+        {activeTab === 'doubts' && <DoubtDiscussionHub />}
+
+        {/* TAB 5: RATINGS & PERFORMANCE SCORE */}
+        {activeTab === 'ratings' && user && <TrainerRatingsView trainerId={user.id} />}
       </div>
 
       {/* CREATE COURSE MODAL */}

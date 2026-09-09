@@ -9,6 +9,14 @@ interface AuthContextType {
   isLoading: boolean;
   unreadCount: number;
   login: (email: string, pass: string) => Promise<void>;
+  loginWithGoogle: (payload: {
+    credential?: string;
+    email?: string;
+    fullName?: string;
+    avatarUrl?: string;
+    role?: string;
+    googleId?: string;
+  }) => Promise<any>;
   logout: () => void;
   refreshUser: () => Promise<void>;
   switchPersona: (persona: 'ADMIN' | 'TRAINER' | 'TRAINEE' | 'PENDING_TRAINER') => Promise<void>;
@@ -71,6 +79,27 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
+  const loginWithGoogle = async (payload: {
+    credential?: string;
+    email?: string;
+    fullName?: string;
+    avatarUrl?: string;
+    role?: string;
+    googleId?: string;
+  }) => {
+    setIsLoading(true);
+    try {
+      const res = await authApi.googleAuth(payload);
+      setStoredToken(res.token);
+      setToken(res.token);
+      setUser(res.user);
+      await fetchUnreadNotifications();
+      return res.user;
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   const logout = () => {
     setStoredToken(null);
     setToken(null);
@@ -113,6 +142,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         isLoading,
         unreadCount,
         login,
+        loginWithGoogle,
         logout,
         refreshUser: fetchCurrentUser,
         switchPersona,

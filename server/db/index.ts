@@ -358,6 +358,115 @@ export async function initDatabase() {
       key TEXT PRIMARY KEY,
       value TEXT NOT NULL,
       updated_at TIMESTAMP DEFAULT NOW()
+    );`,
+
+    `CREATE TABLE IF NOT EXISTS guidance_providers (
+      id TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      email TEXT NOT NULL,
+      title TEXT NOT NULL,
+      expertise TEXT NOT NULL,
+      department TEXT DEFAULT 'General',
+      bio TEXT,
+      avatar_url TEXT,
+      availability TEXT DEFAULT 'Mon-Fri 9:00 AM - 5:00 PM EST',
+      status TEXT NOT NULL DEFAULT 'ACTIVE',
+      created_by TEXT REFERENCES users(id),
+      created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+      updated_at TIMESTAMP NOT NULL DEFAULT NOW()
+    );`,
+
+    `CREATE TABLE IF NOT EXISTS trainer_ratings (
+      id TEXT PRIMARY KEY,
+      trainer_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      trainee_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      course_id TEXT REFERENCES courses(id) ON DELETE SET NULL,
+      rating INTEGER NOT NULL,
+      communication_rating INTEGER DEFAULT 5,
+      knowledge_rating INTEGER DEFAULT 5,
+      support_rating INTEGER DEFAULT 5,
+      comment TEXT,
+      created_at TIMESTAMP NOT NULL DEFAULT NOW()
+    );`,
+
+    `CREATE TABLE IF NOT EXISTS lecture_ratings (
+      id TEXT PRIMARY KEY,
+      module_id TEXT NOT NULL REFERENCES course_modules(id) ON DELETE CASCADE,
+      course_id TEXT NOT NULL REFERENCES courses(id) ON DELETE CASCADE,
+      trainee_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      rating INTEGER NOT NULL,
+      clarity_rating INTEGER DEFAULT 5,
+      pace_rating INTEGER DEFAULT 5,
+      comment TEXT,
+      created_at TIMESTAMP NOT NULL DEFAULT NOW()
+    );`,
+
+    `CREATE TABLE IF NOT EXISTS doubts (
+      id TEXT PRIMARY KEY,
+      trainee_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      target_type TEXT NOT NULL DEFAULT 'TRAINER',
+      trainer_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+      guidance_provider_id TEXT REFERENCES guidance_providers(id) ON DELETE SET NULL,
+      course_id TEXT REFERENCES courses(id) ON DELETE SET NULL,
+      module_id TEXT REFERENCES course_modules(id) ON DELETE SET NULL,
+      title TEXT NOT NULL,
+      description TEXT NOT NULL,
+      priority TEXT NOT NULL DEFAULT 'NORMAL',
+      status TEXT NOT NULL DEFAULT 'OPEN',
+      created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+      updated_at TIMESTAMP NOT NULL DEFAULT NOW()
+    );`,
+
+    `CREATE TABLE IF NOT EXISTS doubt_replies (
+      id TEXT PRIMARY KEY,
+      doubt_id TEXT NOT NULL REFERENCES doubts(id) ON DELETE CASCADE,
+      author_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      author_name TEXT NOT NULL,
+      author_role TEXT NOT NULL,
+      content TEXT NOT NULL,
+      is_solution BOOLEAN NOT NULL DEFAULT FALSE,
+      created_at TIMESTAMP NOT NULL DEFAULT NOW()
+    );`,
+
+    `CREATE TABLE IF NOT EXISTS trainee_learning_milestones (
+      id TEXT PRIMARY KEY,
+      trainee_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      milestone_index INTEGER NOT NULL,
+      phase TEXT NOT NULL DEFAULT 'FOUNDATION',
+      title TEXT NOT NULL,
+      description TEXT,
+      competency_id TEXT REFERENCES competencies(id) ON DELETE SET NULL,
+      course_id TEXT REFERENCES courses(id) ON DELETE SET NULL,
+      estimated_hours INTEGER DEFAULT 10,
+      is_completed BOOLEAN NOT NULL DEFAULT FALSE,
+      completed_at TIMESTAMP,
+      created_at TIMESTAMP NOT NULL DEFAULT NOW()
+    );`,
+
+    `CREATE TABLE IF NOT EXISTS trainee_saved_learning_paths (
+      id TEXT PRIMARY KEY,
+      trainee_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      title TEXT NOT NULL,
+      target_role TEXT,
+      pace TEXT DEFAULT 'BALANCED',
+      weekly_hours INTEGER DEFAULT 10,
+      pedagogical_rationale TEXT,
+      summary TEXT,
+      curriculum_sequence TEXT NOT NULL,
+      generated_by TEXT NOT NULL DEFAULT 'gemini_ai',
+      is_active BOOLEAN NOT NULL DEFAULT TRUE,
+      created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+      updated_at TIMESTAMP NOT NULL DEFAULT NOW()
+    );`,
+
+    `CREATE TABLE IF NOT EXISTS user_badges (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      badge_id TEXT NOT NULL,
+      unlocked_at TIMESTAMP NOT NULL DEFAULT NOW(),
+      progress INTEGER NOT NULL DEFAULT 100,
+      milestone_context TEXT,
+      verification_hash TEXT NOT NULL
     );`
   ];
 
@@ -377,6 +486,14 @@ export async function initDatabase() {
     `CREATE INDEX IF NOT EXISTS idx_assessments_course ON assessments(course_id);`,
     `CREATE INDEX IF NOT EXISTS idx_activity_trainee_date ON learning_activity(trainee_id, activity_date);`,
     `CREATE INDEX IF NOT EXISTS idx_audit_actor ON audit_logs(actor_id);`,
+    `CREATE INDEX IF NOT EXISTS idx_trainer_ratings_trainer ON trainer_ratings(trainer_id);`,
+    `CREATE INDEX IF NOT EXISTS idx_lecture_ratings_module ON lecture_ratings(module_id);`,
+    `CREATE INDEX IF NOT EXISTS idx_doubts_trainee ON doubts(trainee_id);`,
+    `CREATE INDEX IF NOT EXISTS idx_doubts_trainer ON doubts(trainer_id);`,
+    `CREATE INDEX IF NOT EXISTS idx_doubts_provider ON doubts(guidance_provider_id);`,
+    `CREATE INDEX IF NOT EXISTS idx_doubt_replies_doubt ON doubt_replies(doubt_id);`,
+    `CREATE INDEX IF NOT EXISTS idx_learning_milestones_trainee ON trainee_learning_milestones(trainee_id);`,
+    `CREATE INDEX IF NOT EXISTS idx_user_badges_user ON user_badges(user_id);`,
   ];
 
   for (const idx of indexStatements) {

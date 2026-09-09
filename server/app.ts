@@ -20,6 +20,11 @@ import feedbackRouter from './routes/feedback.ts';
 import auditRouter from './routes/audit.ts';
 import settingsRouter from './routes/settings.ts';
 import chatRouter from './routes/chat.ts';
+import ratingsRouter from './routes/ratings.ts';
+import guidanceRouter from './routes/guidance.ts';
+import doubtsRouter from './routes/doubts.ts';
+import achievementsRouter from './routes/achievements.ts';
+import veoRouter, { handleGenerateVideo, handleVideoStatus, handleVideoDownload } from './routes/veo.ts';
 
 dotenv.config();
 
@@ -96,9 +101,18 @@ export function createApp(): Express {
     app.use(`${prefix}/announcements`, announcementsRouter);
     app.use(`${prefix}/notifications`, notificationsRouter);
     app.use(`${prefix}/feedback`, feedbackRouter);
+    app.use(`${prefix}/ratings`, ratingsRouter);
+    app.use(`${prefix}/guidance-providers`, guidanceRouter);
+    app.use(`${prefix}/doubts`, doubtsRouter);
     app.use(`${prefix}/audit-logs`, auditRouter);
     app.use(`${prefix}/settings`, settingsRouter);
     app.use(`${prefix}/chat`, chatRouter);
+    app.use(`${prefix}/achievements`, achievementsRouter);
+    app.use(`${prefix}/veo`, veoRouter);
+    // Standard 3-step Veo video generation endpoints
+    app.post(`${prefix}/generate-video`, handleGenerateVideo);
+    app.post(`${prefix}/video-status`, handleVideoStatus);
+    app.post(`${prefix}/video-download`, handleVideoDownload);
   };
 
   mountRoutes('/api');
