@@ -42,6 +42,7 @@ import { ResourceViewerModal } from '../common/ResourceViewerModal.tsx';
 import { PersonalizedLearningPathView } from './PersonalizedLearningPathView.tsx';
 import { CompetencyGapAnalysisView } from './CompetencyGapAnalysisView.tsx';
 import { TraineeProgressStudyAnalytics } from './TraineeProgressStudyAnalytics.tsx';
+import { TraineeRechartsProgressVisualizer } from './TraineeRechartsProgressVisualizer.tsx';
 import { DoubtDiscussionHub } from '../doubts/DoubtDiscussionHub.tsx';
 import { LectureRatingWidget } from '../ratings/LectureRatingWidget.tsx';
 import { RateTrainerModal } from '../ratings/RateTrainerModal.tsx';
@@ -386,7 +387,10 @@ export const TraineeDashboard: React.FC<TraineeDashboardProps> = ({
             }`}
           >
             <TrendingUp className="w-3.5 h-3.5 text-blue-400" />
-            <span>Progress & Study Graphs</span>
+            <span>Course Progress & Skill Trends</span>
+            <span className="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-blue-500/20 text-blue-300 font-mono">
+              Recharts
+            </span>
           </button>
           <button
             onClick={() => setActiveTab('learning_path')}
@@ -526,6 +530,15 @@ export const TraineeDashboard: React.FC<TraineeDashboardProps> = ({
                 </button>
               </div>
             </div>
+
+            {/* Recharts Progress Visualization: Course Completion % and Skill Growth Trends */}
+            <TraineeRechartsProgressVisualizer
+              enrollments={enrollments}
+              analytics={analytics}
+              gaps={gaps}
+              onOpenPlayer={handleOpenPlayer}
+              onNavigateToCourses={onNavigateToCourses}
+            />
 
             {/* Trainee Progress and Study Hours Line & Column Graphs */}
             <TraineeProgressStudyAnalytics
@@ -780,32 +793,41 @@ export const TraineeDashboard: React.FC<TraineeDashboardProps> = ({
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {matchedTrainers.map((match) => (
-                  <div
-                    key={match.trainer.id}
-                    className="p-4 rounded-2xl bg-white/5 border border-white/10 flex items-start gap-3.5 backdrop-blur-md"
-                  >
-                    <div className="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center font-bold text-sm shrink-0 shadow-md shadow-blue-600/30">
-                      {match.trainer.fullName ? match.trainer.fullName[0] : 'T'}
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center justify-between">
-                        <div className="font-bold text-xs text-white truncate">
-                          {match.trainer.fullName}
+                {matchedTrainers.map((match: any, index: number) => {
+                  const trainerName = match.fullName || match.trainer?.fullName || match.name || match.full_name || 'Expert Trainer';
+                  const trainerId = match.trainerId || match.trainer?.id || match.id || `trainer-${index}`;
+                  const expertise = match.expertise || match.trainer?.expertise || 'Technical Expert';
+                  const expYears = match.experienceYears ?? match.yearsExperience ?? match.trainer?.yearsExperience ?? 5;
+                  const score = match.matchScore ?? match.matchPercentage ?? 85;
+                  const reason = match.matchReason || match.matchReasons?.[0] || match.reasons?.[0] || 'High skill compatibility';
+
+                  return (
+                    <div
+                      key={trainerId}
+                      className="p-4 rounded-2xl bg-white/5 border border-white/10 flex items-start gap-3.5 backdrop-blur-md"
+                    >
+                      <div className="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center font-bold text-sm shrink-0 shadow-md shadow-blue-600/30">
+                        {trainerName ? trainerName[0] : 'T'}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center justify-between">
+                          <div className="font-bold text-xs text-white truncate">
+                            {trainerName}
+                          </div>
+                          <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-bold text-[10px] border border-emerald-500/30 font-mono">
+                            {score}% Match
+                          </span>
                         </div>
-                        <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-bold text-[10px] border border-emerald-500/30 font-mono">
-                          {match.matchScore}% Match
-                        </span>
-                      </div>
-                      <div className="text-[11px] text-white/50 mt-0.5 font-mono">
-                        {match.trainer.expertise} • {match.trainer.yearsExperience}+ yrs exp
-                      </div>
-                      <div className="text-[11px] text-blue-300 mt-1">
-                        Reason: {match.matchReason}
+                        <div className="text-[11px] text-white/50 mt-0.5 font-mono">
+                          {expertise} • {expYears}+ yrs exp
+                        </div>
+                        <div className="text-[11px] text-blue-300 mt-1">
+                          Reason: {reason}
+                        </div>
                       </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
           </div>
@@ -813,7 +835,15 @@ export const TraineeDashboard: React.FC<TraineeDashboardProps> = ({
 
         {/* TAB: PROGRESS & STUDY HOURS ANALYTICS (DEDICATED VIEW) */}
         {activeTab === 'analytics' && (
-          <div className="animate-in fade-in">
+          <div className="animate-in fade-in space-y-8">
+            <TraineeRechartsProgressVisualizer
+              enrollments={enrollments}
+              analytics={analytics}
+              gaps={gaps}
+              onOpenPlayer={handleOpenPlayer}
+              onNavigateToCourses={onNavigateToCourses}
+            />
+
             <TraineeProgressStudyAnalytics
               analytics={analytics}
               enrolledCoursesCount={enrollments.length}
@@ -1402,10 +1432,10 @@ export const TraineeDashboard: React.FC<TraineeDashboardProps> = ({
               <div>
                 <div className="text-xs text-white/40 font-medium">Passport Holder:</div>
                 <div className="text-base font-bold text-white">
-                  {passportData.trainee.fullName}
+                  {passportData.trainee?.fullName || user?.fullName || 'Capacity Trainee'}
                 </div>
                 <div className="text-xs text-white/60">
-                  {passportData.trainee.organization} • {passportData.trainee.department}
+                  {passportData.trainee?.organization || user?.organization || 'Capacity Connect'} • {passportData.trainee?.department || user?.department || 'Operations'}
                 </div>
               </div>
               <div className="text-right">

@@ -86,10 +86,14 @@ export const Leaderboard: React.FC<LeaderboardProps> = ({
 
   // Filtered leaderboard
   const filteredList = leaderboardList.filter((entry) => {
+    if (!entry) return false;
+    const name = entry.fullName || '';
+    const org = entry.organization || '';
+    const dept = entry.department || '';
     const matchesSearch =
-      entry.fullName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (entry.organization && entry.organization.toLowerCase().includes(searchQuery.toLowerCase())) ||
-      (entry.department && entry.department.toLowerCase().includes(searchQuery.toLowerCase()));
+      name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      org.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      dept.toLowerCase().includes(searchQuery.toLowerCase());
 
     const matchesDept = selectedDepartment === 'ALL' || entry.department === selectedDepartment;
 
@@ -186,7 +190,7 @@ export const Leaderboard: React.FC<LeaderboardProps> = ({
                 : 'bg-gradient-to-br from-orange-400 to-amber-700 text-white border-orange-300'
             }`}
           >
-            {entry.fullName
+            {(entry.fullName || 'Learner')
               .split(' ')
               .map((n) => n[0])
               .join('')
@@ -204,7 +208,7 @@ export const Leaderboard: React.FC<LeaderboardProps> = ({
             isLight ? 'text-slate-950' : 'text-white'
           }`}
         >
-          {entry.fullName}
+          {entry.fullName || 'Learner'}
         </h4>
         <p className={`text-xs text-center line-clamp-1 ${isLight ? 'text-slate-600' : 'text-white/60'}`}>
           {entry.department || entry.organization}
@@ -400,7 +404,7 @@ export const Leaderboard: React.FC<LeaderboardProps> = ({
                     <div>
                       <div className="flex items-center gap-1.5">
                         <span className={`text-sm font-bold truncate max-w-[130px] ${isLight ? 'text-slate-900' : 'text-white'}`}>
-                          {entry.fullName}
+                          {entry.fullName || 'Learner'}
                         </span>
                         {entry.isCurrentUser && (
                           <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-blue-600 text-white">
@@ -529,17 +533,17 @@ export const Leaderboard: React.FC<LeaderboardProps> = ({
             <div>
               <div className="flex items-center gap-2 flex-wrap">
                 <h3 className={`text-lg font-bold ${isLight ? 'text-slate-950' : 'text-white'}`}>
-                  {currentUserEntry.fullName}
+                  {currentUserEntry.fullName || 'You'}
                 </h3>
                 <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-600 text-white font-mono">
                   {currentUserEntry.rank === 1 ? 'Podium Leader 🏆' : currentUserEntry.rank <= 3 ? 'Top 3 Podium' : 'Cohort Achiever'}
                 </span>
                 <span className={`text-xs ${isLight ? 'text-slate-600' : 'text-white/60'}`}>
-                  • {currentUserEntry.rankTitle}
+                  • {currentUserEntry.rankTitle || 'Cohort Specialist'}
                 </span>
               </div>
               <p className={`text-xs mt-1 ${isLight ? 'text-slate-600' : 'text-white/70'}`}>
-                You have earned <strong>{currentUserEntry.totalBadges} digital badges</strong> ({currentUserEntry.totalXp.toLocaleString()} XP).
+                You have earned <strong>{currentUserEntry.totalBadges || 0} digital badges</strong> ({(currentUserEntry.totalXp || 0).toLocaleString()} XP).
                 {currentUserEntry.rank > 1 && data?.currentUserRank?.nextRankUser && (
                   <span className="ml-1 text-blue-600 dark:text-blue-300 font-semibold">
                     Complete 1 more milestone to challenge {data.currentUserRank.nextRankUser}!
@@ -557,7 +561,7 @@ export const Leaderboard: React.FC<LeaderboardProps> = ({
               }`}
             >
               <Award className="w-3.5 h-3.5 text-amber-500" />
-              <span>{currentUserEntry.badgeBreakdown.gold} Gold</span>
+              <span>{currentUserEntry.badgeBreakdown?.gold ?? 0} Gold</span>
             </div>
             <div
               className={`px-3 py-1.5 rounded-xl border flex items-center gap-1.5 text-xs font-mono font-semibold ${
@@ -565,7 +569,7 @@ export const Leaderboard: React.FC<LeaderboardProps> = ({
               }`}
             >
               <Award className="w-3.5 h-3.5 text-slate-400" />
-              <span>{currentUserEntry.badgeBreakdown.silver} Silver</span>
+              <span>{currentUserEntry.badgeBreakdown?.silver ?? 0} Silver</span>
             </div>
             <div
               className={`px-3 py-1.5 rounded-xl border flex items-center gap-1.5 text-xs font-mono font-semibold ${
@@ -573,7 +577,7 @@ export const Leaderboard: React.FC<LeaderboardProps> = ({
               }`}
             >
               <Award className="w-3.5 h-3.5 text-orange-400" />
-              <span>{currentUserEntry.badgeBreakdown.bronze} Bronze</span>
+              <span>{currentUserEntry.badgeBreakdown?.bronze ?? 0} Bronze</span>
             </div>
 
             {onNavigateToProfile && (
@@ -777,7 +781,7 @@ export const Leaderboard: React.FC<LeaderboardProps> = ({
                               : 'bg-white/10 text-white border-white/15'
                           }`}
                         >
-                          {entry.fullName
+                          {(entry.fullName || 'Learner')
                             .split(' ')
                             .map((n) => n[0])
                             .join('')
@@ -786,7 +790,7 @@ export const Leaderboard: React.FC<LeaderboardProps> = ({
                         <div>
                           <div className="flex items-center gap-1.5">
                             <span className={`text-sm font-bold ${isLight ? 'text-slate-950' : 'text-white'}`}>
-                              {entry.fullName}
+                              {entry.fullName || 'Learner'}
                             </span>
                             {isUser && (
                               <span className="px-2 py-0.5 rounded-full text-[9px] font-black bg-blue-600 text-white font-mono uppercase">
@@ -881,7 +885,7 @@ export const Leaderboard: React.FC<LeaderboardProps> = ({
             <div className="flex items-center justify-between pb-4 border-b border-white/10">
               <div className="flex items-center gap-3">
                 <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-600 text-white flex items-center justify-center font-bold text-lg shadow-md">
-                  {selectedLearnerForModal.fullName
+                  {(selectedLearnerForModal.fullName || 'Learner')
                     .split(' ')
                     .map((n) => n[0])
                     .join('')
@@ -889,7 +893,7 @@ export const Leaderboard: React.FC<LeaderboardProps> = ({
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
-                    <h3 className="text-base font-bold">{selectedLearnerForModal.fullName}</h3>
+                    <h3 className="text-base font-bold">{selectedLearnerForModal.fullName || 'Learner'}</h3>
                     {selectedLearnerForModal.isCurrentUser && (
                       <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-600 text-white">
                         You

@@ -6,6 +6,8 @@ import { authenticateUser, requireRole, requireApprovedStatus, optionalAuth } fr
 import { recordAuditLog } from '../middleware/audit.ts';
 import { recordTraineeActivity } from '../services/streak.ts';
 import { extractTextFromPdf, generateQuizFromContent } from '../services/quizGenerator.ts';
+import { generateSmartQuestionsWithAi } from '../services/aiQuestionGenerator.ts';
+import { evaluateUserBadges } from './achievements.ts';
 
 const router = Router();
 const upload = multer({
@@ -173,16 +175,35 @@ router.post('/:id/submit', authenticateUser, async (req: Request, res: Response)
     const feedbackDetails: any[] = [];
 
     for (const q of questionsRes.rows) {
-      const selectedOptionId = answers[q.id];
+      const userAns = answers[q.id];
 
-      // Query real correct option from DB
+      // Query real correct option(s) from DB
       const correctOptRes = await executeRawSql(
-        `SELECT id, option_text FROM assessment_options WHERE question_id = $1 AND is_correct = TRUE LIMIT 1`,
+        `SELECT id, option_text FROM assessment_options WHERE question_id = $1 AND is_correct = TRUE`,
         [q.id]
       );
 
-      const correctOption = correctOptRes.rows[0];
-      const isCorrect = correctOption && correctOption.id === selectedOptionId;
+      const correctOptions = correctOptRes.rows || [];
+      const primaryCorrect = correctOptions[0];
+      let isCorrect = false;
+
+      if (userAns !== undefined && userAns !== null && String(userAns).trim() !== '') {
+        // 1. Check direct Option ID match (Standard for MCQ & TRUE_FALSE)
+        const matchedById = correctOptions.some((opt: any) => opt.id === userAns);
+        if (matchedById) {
+          isCorrect = true;
+        } else {
+          // 2. Check textual match (Case-insensitive trimmed comparison for FILL_BLANK & text answers)
+          const cleanUserAns = String(userAns).trim().toLowerCase();
+          const matchedByText = correctOptions.some((opt: any) => {
+            const cleanOptText = String(opt.option_text || '').trim().toLowerCase();
+            return cleanOptText === cleanUserAns;
+          });
+          if (matchedByText) {
+            isCorrect = true;
+          }
+        }
+      }
 
       if (isCorrect) {
         correctCount++;
@@ -191,8 +212,8 @@ router.post('/:id/submit', authenticateUser, async (req: Request, res: Response)
       feedbackDetails.push({
         questionId: q.id,
         questionText: q.question_text,
-        selectedOptionId,
-        correctOptionId: correctOption ? correctOption.id : null,
+        selectedAnswer: userAns,
+        correctOptionText: primaryCorrect ? primaryCorrect.option_text : null,
         isCorrect,
         explanation: q.explanation,
       });
@@ -223,8 +244,30 @@ router.post('/:id/submit', authenticateUser, async (req: Request, res: Response)
       ]
     );
 
+    // Gamification: Award XP points and track streak
+    const xpAward = isPassed ? 100 : 25;
+    try {
+      await executeRawSql(
+        `UPDATE gamification_streaks
+         SET total_xp = total_xp + $1, updated_at = NOW()
+         WHERE user_id = $2`,
+        [xpAward, traineeId]
+      );
+    } catch {
+      // Non-blocking if table update deferred
+    }
+
     // Record activity for streak tracking
-    await recordTraineeActivity(traineeId, 25, 'ASSESSMENT');
+    await recordTraineeActivity(traineeId, xpAward, 'ASSESSMENT');
+
+    // Evaluate badges for unlocking
+    let newlyUnlockedBadges: any[] = [];
+    try {
+      const badgeResult = await evaluateUserBadges(traineeId);
+      newlyUnlockedBadges = badgeResult?.newlyUnlocked || [];
+    } catch {
+      // Non-blocking
+    }
 
     // Notify trainee
     const notifId = 'notif_' + crypto.randomUUID().replace(/-/g, '').slice(0, 16);
@@ -389,6 +432,143 @@ router.post('/', authenticateUser, requireRole('TRAINER', 'ADMIN'), requireAppro
     res.status(500).json({ error: 'Failed to create assessment: ' + err.message });
   }
 });
+
+// 6.5 AI Question Generator for Trainers (MCQ, True/False, Fill in Blanks)
+router.post(
+  '/ai-generate-questions',
+  authenticateUser,
+  requireRole('TRAINER', 'ADMIN'),
+  async (req: Request, res: Response): Promise<void> => {
+    try {
+      const { topic, courseTitle, difficulty, questionCount, types, contextNotes } = req.body;
+
+      if (!topic || topic.trim().length === 0) {
+        res.status(400).json({ error: 'Topic is required to generate questions.' });
+        return;
+      }
+
+      const result = await generateSmartQuestionsWithAi({
+        topic: topic.trim(),
+        courseTitle,
+        difficulty: difficulty || 'INTERMEDIATE',
+        questionCount: questionCount ? parseInt(questionCount, 10) : 5,
+        types: Array.isArray(types) && types.length > 0 ? types : ['MCQ', 'TRUE_FALSE', 'FILL_BLANK'],
+        contextNotes,
+      });
+
+      res.json({
+        success: true,
+        ...result,
+      });
+    } catch (err: any) {
+      res.status(500).json({ error: 'AI question generation failed: ' + err.message });
+    }
+  }
+);
+
+// 6.6 Publish Reviewed & Edited Assessment (Human-in-the-loop review-edit-publish)
+router.post(
+  '/publish-reviewed',
+  authenticateUser,
+  requireRole('TRAINER', 'ADMIN'),
+  async (req: Request, res: Response): Promise<void> => {
+    try {
+      const {
+        courseId,
+        title,
+        description,
+        type = 'STANDALONE',
+        timeLimitMinutes = 15,
+        passPercentage = 70,
+        maxAttempts = 3,
+        deadline,
+        questions,
+      } = req.body;
+
+      if (!title || !Array.isArray(questions) || questions.length === 0) {
+        res.status(400).json({ error: 'Title and at least one question are required.' });
+        return;
+      }
+
+      const assessmentId = 'ass_' + crypto.randomUUID().replace(/-/g, '').slice(0, 16);
+
+      await executeRawSql(
+        `INSERT INTO assessments (
+          id, course_id, title, description, type, time_limit_minutes,
+          pass_percentage, max_attempts, status, deadline, created_by, created_at
+        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'PUBLISHED', $9, $10, NOW())`,
+        [
+          assessmentId,
+          courseId || null,
+          title.trim(),
+          description || null,
+          type,
+          parseInt(timeLimitMinutes, 10) || 15,
+          parseInt(passPercentage, 10) || 70,
+          parseInt(maxAttempts, 10) || 3,
+          deadline ? new Date(deadline) : null,
+          req.user!.id,
+        ]
+      );
+
+      for (let i = 0; i < questions.length; i++) {
+        const q = questions[i];
+        const qId = 'q_' + crypto.randomUUID().replace(/-/g, '').slice(0, 16);
+
+        await executeRawSql(
+          `INSERT INTO assessment_questions (id, assessment_id, question_text, order_index, explanation, points)
+           VALUES ($1, $2, $3, $4, $5, $6)`,
+          [qId, assessmentId, q.questionText, i, q.explanation || null, q.points || (q.type === 'TRUE_FALSE' ? 5 : 10)]
+        );
+
+        if (q.type === 'FILL_BLANK') {
+          // Store canonical answer as correct option
+          const optId = 'opt_' + crypto.randomUUID().replace(/-/g, '').slice(0, 16);
+          const answerText = q.fillBlankAnswer || (Array.isArray(q.options) && q.options[0]) || 'Answer';
+          await executeRawSql(
+            `INSERT INTO assessment_options (id, question_id, option_text, is_correct, order_index)
+             VALUES ($1, $2, $3, TRUE, 0)`,
+            [optId, qId, answerText]
+          );
+        } else {
+          // MCQ or TRUE_FALSE
+          const optionsList = Array.isArray(q.options) && q.options.length > 0 ? q.options : ['True', 'False'];
+          for (let j = 0; j < optionsList.length; j++) {
+            const optText = optionsList[j];
+            const isCorrect = j === (q.correctIndex || 0);
+            const optId = 'opt_' + crypto.randomUUID().replace(/-/g, '').slice(0, 16);
+            await executeRawSql(
+              `INSERT INTO assessment_options (id, question_id, option_text, is_correct, order_index)
+               VALUES ($1, $2, $3, $4, $5)`,
+              [optId, qId, optText, isCorrect, j]
+            );
+          }
+        }
+      }
+
+      await recordAuditLog({
+        actorId: req.user!.id,
+        actorEmail: req.user!.email || 'trainer@capacityconnect.org',
+        actorRole: req.user!.role,
+        action: 'CREATE_ASSESSMENT',
+        targetType: 'ASSESSMENT',
+        targetId: assessmentId,
+        ipAddress: req.ip,
+        metadata: {
+          title,
+          questionsCount: questions.length,
+        },
+      });
+
+      res.status(201).json({
+        message: 'Smart Assessment published successfully.',
+        assessmentId,
+      });
+    } catch (err: any) {
+      res.status(500).json({ error: 'Failed to publish assessment: ' + err.message });
+    }
+  }
+);
 
 // 7. Generate MCQ Quiz from Uploaded PDF or Notes (for Trainees and Trainers)
 router.post(

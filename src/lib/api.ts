@@ -244,6 +244,15 @@ export const competenciesApi = {
       method: 'POST',
       body: JSON.stringify(data),
     }),
+
+  analyzeSkillGapsWithAi: (targetRole?: string) =>
+    apiRequest<{
+      success: boolean;
+      analysis: import('../types.ts').AiSkillGapAnalysisResult;
+    }>('/competencies/ai-gap-analysis', {
+      method: 'POST',
+      body: JSON.stringify({ targetRole }),
+    }),
 };
 
 // Assessment APIs
@@ -271,6 +280,30 @@ export const assessmentsApi = {
     apiRequest<{ message: string; assessmentId: string }>('/assessments', {
       method: 'POST',
       body: JSON.stringify(data),
+    }),
+
+  aiGenerateQuestions: (params: {
+    topic: string;
+    courseTitle?: string;
+    difficulty?: string;
+    questionCount?: number;
+    types?: string[];
+    contextNotes?: string;
+  }) =>
+    apiRequest<{
+      success: boolean;
+      questions: import('../types.ts').SmartQuestionReviewItem[];
+      generatedBy: 'gemini_ai' | 'smart_template';
+      topic: string;
+    }>('/assessments/ai-generate-questions', {
+      method: 'POST',
+      body: JSON.stringify(params),
+    }),
+
+  publishReviewed: (payload: import('../types.ts').PublishAssessmentPayload) =>
+    apiRequest<{ message: string; assessmentId: string }>('/assessments/publish-reviewed', {
+      method: 'POST',
+      body: JSON.stringify(payload),
     }),
 
   generateQuiz: (formData: FormData) =>
@@ -355,8 +388,25 @@ export const resourcesApi = {
 // Analytics APIs
 export const analyticsApi = {
   getAdminStats: () => apiRequest<any>('/analytics/admin'),
-  getTrainerStats: () => apiRequest<any>('/analytics/trainer'),
+  getTrainerStats: () => apiRequest<import('../types.ts').AdvancedTrainerDashboardData>('/analytics/trainer'),
   getTraineeStats: () => apiRequest<any>('/analytics/trainee'),
+};
+
+// Skill-Based Opportunity Matching APIs
+export const opportunitiesApi = {
+  list: () =>
+    apiRequest<{ opportunities: import('../types.ts').OpportunityItem[]; totalCount: number }>('/opportunities'),
+
+  apply: (id: string) =>
+    apiRequest<{ success: boolean; message: string; applicantCount: number }>(`/opportunities/${id}/apply`, {
+      method: 'POST',
+    }),
+
+  create: (data: any) =>
+    apiRequest<{ message: string; opportunity: any }>('/opportunities', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
 };
 
 // Notifications APIs

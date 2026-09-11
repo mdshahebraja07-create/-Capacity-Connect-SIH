@@ -4,6 +4,7 @@ import { executeRawSql } from '../db/index.ts';
 import { authenticateUser, requireRole } from '../middleware/auth.ts';
 import { analyzeTraineeCompetencyGaps, matchTrainersForTrainee } from '../services/recommender.ts';
 import { generateLearningPathWithGemini } from '../services/learningPathGenerator.ts';
+import { analyzeSkillGapsWithAi } from '../services/aiSkillGapAnalyzer.ts';
 import { evaluateUserBadges } from './achievements.ts';
 
 const router = Router();
@@ -60,6 +61,56 @@ router.post('/trainee/set-target', authenticateUser, async (req: Request, res: R
     res.json({ message: 'Target competency level updated successfully.' });
   } catch (err: any) {
     res.status(500).json({ error: 'Failed to update target level: ' + err.message });
+  }
+});
+
+// 3.5 AI-Powered Deep Skill Gap Analyser
+router.post('/ai-gap-analysis', authenticateUser, async (req: Request, res: Response): Promise<void> => {
+  try {
+    const traineeId = req.user!.id;
+    const targetRole = req.body.targetRole || 'Cloud Native Solutions Architect';
+
+    // Fetch user details
+    const userRes = await executeRawSql(`SELECT id, full_name FROM users WHERE id = $1`, [traineeId]);
+    const userName = userRes.rows[0]?.full_name || 'Trainee';
+
+    // Fetch verified competencies
+    const compRes = await executeRawSql(
+      `SELECT c.name, c.code, c.category, tc.current_level as level
+       FROM trainee_competencies tc
+       JOIN competencies c ON tc.competency_id = c.id
+       WHERE tc.trainee_id = $1`,
+      [traineeId]
+    );
+
+    // Fetch available courses
+    const coursesRes = await executeRawSql(
+      `SELECT id, title, category, duration FROM courses WHERE status = 'PUBLISHED' ORDER BY created_at DESC LIMIT 15`
+    );
+
+    // Fetch completed courses
+    const enrollRes = await executeRawSql(
+      `SELECT c.title FROM course_enrollments ce JOIN courses c ON ce.course_id = c.id WHERE ce.trainee_id = $1 AND ce.is_completed = TRUE`,
+      [traineeId]
+    );
+
+    const analysis = await analyzeSkillGapsWithAi(
+      {
+        id: traineeId,
+        name: userName,
+        currentCompetencies: compRes.rows || [],
+        completedCourses: (enrollRes.rows || []).map((r: any) => r.title),
+      },
+      targetRole,
+      coursesRes.rows || []
+    );
+
+    res.json({
+      success: true,
+      analysis,
+    });
+  } catch (err: any) {
+    res.status(500).json({ error: 'AI Skill Gap Analysis failed: ' + err.message });
   }
 });
 

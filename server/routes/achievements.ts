@@ -256,10 +256,10 @@ export async function evaluateUserBadges(userId: string): Promise<{ newlyUnlocke
 
   // 4. Fetch assessment scores
   const assessmentAttemptsRes = await executeRawSql(
-    `SELECT score FROM assessment_attempts WHERE trainee_id = $1 ORDER BY score DESC LIMIT 1`,
+    `SELECT score_percentage FROM assessment_attempts WHERE trainee_id = $1 ORDER BY score_percentage DESC LIMIT 1`,
     [userId]
   );
-  const highestScore = assessmentAttemptsRes.rows?.[0]?.score ? Number(assessmentAttemptsRes.rows[0].score) : 0;
+  const highestScore = assessmentAttemptsRes.rows?.[0]?.score_percentage ? Number(assessmentAttemptsRes.rows[0].score_percentage) : 0;
 
   // 5. Fetch doubts/discussions count
   const doubtsRes = await executeRawSql(

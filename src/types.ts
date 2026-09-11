@@ -621,3 +621,154 @@ export interface LeaderboardResponse {
   };
 }
 
+// Question & Smart Assignment Types
+export type SmartQuestionType = 'MCQ' | 'TRUE_FALSE' | 'FILL_BLANK';
+
+export interface SmartQuestionReviewItem {
+  id: string;
+  type: SmartQuestionType;
+  questionText: string;
+  options: string[]; // For MCQ: 4 options, For TRUE_FALSE: ['True', 'False'], For FILL_BLANK: empty or accepted answers
+  correctIndex?: number; // For MCQ & TRUE_FALSE
+  fillBlankAnswer?: string; // For FILL_BLANK
+  explanation: string;
+  points: number;
+  topic?: string;
+}
+
+export interface PublishAssessmentPayload {
+  courseId: string;
+  title: string;
+  description?: string;
+  type: AssessmentType;
+  timeLimitMinutes: number;
+  passPercentage: number;
+  maxAttempts: number;
+  questions: SmartQuestionReviewItem[];
+}
+
+// Advanced Trainer Dashboard Analytics
+export interface WeakestTopicStat {
+  topic: string;
+  averageScore: number;
+  failCount: number;
+  recommendation: string;
+}
+
+export interface AtRiskTraineeItem {
+  traineeId: string;
+  name: string;
+  email: string;
+  avatarUrl?: string | null;
+  courseTitle: string;
+  progress: number;
+  averageScore: number;
+  lastActiveDaysAgo: number;
+  riskFactor: string;
+  riskLevel: 'HIGH' | 'MEDIUM';
+}
+
+export interface FeedbackReviewItem {
+  id: string;
+  traineeName: string;
+  traineeAvatar?: string | null;
+  courseTitle: string;
+  rating: number;
+  comment: string;
+  date: string;
+  sentiment: 'POSITIVE' | 'NEUTRAL' | 'CRITICAL';
+}
+
+export interface AdvancedTrainerDashboardData {
+  // Core 9 requested metrics
+  totalTrainees: number;
+  activeTrainees: number;
+  courseCompletionRate: number;
+  averageAssignmentScore: number;
+  weakestTopics: WeakestTopicStat[];
+  atRiskTrainees: AtRiskTraineeItem[];
+  assignmentCompletionRate: number;
+  questionnaireParticipationRate: number;
+  feedbackAnalysis: {
+    averageRating: number;
+    totalReviews: number;
+    positiveSentimentRate: number;
+    ratingBreakdown: { stars: number; count: number; percentage: number }[];
+    recentFeedback: FeedbackReviewItem[];
+  };
+  // Course and system summaries
+  courses: Course[];
+  assessmentPerformance: any[];
+  resourcesCount: number;
+  totalResourceBytes: number;
+}
+
+// AI Skill Gap Analysis
+export interface AiSkillGapAnalysisResult {
+  targetRole: string;
+  overallReadiness: number; // e.g. 68%
+  executiveSummary: string;
+  strengths: {
+    name: string;
+    level: string;
+    description: string;
+  }[];
+  criticalGaps: {
+    name: string;
+    currentLevel: string;
+    requiredLevel: string;
+    gapScore: number;
+    severity: 'CRITICAL' | 'MODERATE' | 'LOW';
+    pedagogicalRationale: string;
+    recommendedCourse?: {
+      id: string;
+      title: string;
+      category: string;
+      duration: string;
+    };
+  }[];
+  strategicActionPlan: {
+    phase: string;
+    focus: string;
+    estimatedWeeks: number;
+    actionItems: string[];
+  }[];
+  industryDemandBenchmark: {
+    demandLevel: 'VERY_HIGH' | 'HIGH' | 'STEADY';
+    averageSalaryRange: string;
+    topHiringSectors: string[];
+  };
+}
+
+// Skill-Based Opportunity Matching
+export interface OpportunityItem {
+  id: string;
+  title: string;
+  company: string;
+  companyLogo?: string;
+  location: string;
+  type: 'FULL_TIME' | 'CONTRACT' | 'INTERNSHIP' | 'PROJECT';
+  workplaceType: 'REMOTE' | 'HYBRID' | 'ONSITE';
+  salaryRange: string;
+  description: string;
+  requiredCompetencies: {
+    competencyId: string;
+    name: string;
+    category: string;
+    minimumLevel: CompetencyLevel;
+  }[];
+  postedAt: string;
+  deadline?: string;
+  applicantCount: number;
+  matchScore?: number; // Calculated 0-100%
+  skillsPossessed?: string[];
+  skillsToAcquire?: {
+    name: string;
+    currentLevel: string;
+    requiredLevel: string;
+    suggestedCourseId?: string;
+    suggestedCourseTitle?: string;
+  }[];
+  isApplied?: boolean;
+}
+

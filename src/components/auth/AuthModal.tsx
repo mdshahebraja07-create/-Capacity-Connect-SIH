@@ -703,9 +703,25 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         )}
 
         {error && (
-          <div className="mb-4 p-3.5 rounded-2xl bg-rose-500/20 border border-rose-500/30 text-rose-300 text-xs flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 shrink-0 text-rose-400" />
-            <span>{error}</span>
+          <div className="mb-4 p-3.5 rounded-2xl bg-rose-500/20 border border-rose-500/30 text-rose-300 text-xs flex items-start gap-2.5">
+            <AlertCircle className="w-4 h-4 shrink-0 text-rose-400 mt-0.5" />
+            <div className="flex-1">
+              <div className="leading-snug">{error}</div>
+              {error.toLowerCase().includes('no account') && (
+                <div className="mt-1.5 pt-1.5 border-t border-rose-500/20 flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMode('register');
+                      setError(null);
+                    }}
+                    className="text-xs font-semibold text-white underline hover:text-rose-200"
+                  >
+                    Switch to Create New Account
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
         )}
 
@@ -1048,6 +1064,60 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
+
+              {mode === 'login' && (
+                <div className="flex flex-wrap items-center gap-1.5 pt-1.5 text-[11px] text-white/60">
+                  <span className="font-mono text-[10px] uppercase text-white/40">Quick Fill:</span>
+                  <button
+                    type="button"
+                    id="quickfill-user-btn"
+                    onClick={() => {
+                      setEmail('fldhbt@gmail.com');
+                      setPassword('CapacityConnect2026!Admin');
+                      setError(null);
+                    }}
+                    className="px-2 py-0.5 rounded-lg bg-white/5 hover:bg-white/10 hover:text-white border border-white/10 transition-colors text-[10px] font-medium"
+                  >
+                    fldhbt (Admin)
+                  </button>
+                  <button
+                    type="button"
+                    id="quickfill-admin-btn"
+                    onClick={() => {
+                      setEmail('admin@capacityconnect.org');
+                      setPassword('CapacityConnect2026!Admin');
+                      setError(null);
+                    }}
+                    className="px-2 py-0.5 rounded-lg bg-white/5 hover:bg-white/10 hover:text-white border border-white/10 transition-colors text-[10px] font-medium"
+                  >
+                    Platform Admin
+                  </button>
+                  <button
+                    type="button"
+                    id="quickfill-trainer-btn"
+                    onClick={() => {
+                      setEmail('elena.trainer@capacityconnect.org');
+                      setPassword('Trainer#Secure2026');
+                      setError(null);
+                    }}
+                    className="px-2 py-0.5 rounded-lg bg-white/5 hover:bg-white/10 hover:text-white border border-white/10 transition-colors text-[10px] font-medium"
+                  >
+                    Trainer
+                  </button>
+                  <button
+                    type="button"
+                    id="quickfill-trainee-btn"
+                    onClick={() => {
+                      setEmail('jordan.trainee@capacityconnect.org');
+                      setPassword('Trainee#Secure2026');
+                      setError(null);
+                    }}
+                    className="px-2 py-0.5 rounded-lg bg-white/5 hover:bg-white/10 hover:text-white border border-white/10 transition-colors text-[10px] font-medium"
+                  >
+                    Trainee
+                  </button>
+                </div>
+              )}
             </div>
 
             {/* Real-time Password Security Criteria Checklist (Active on Register Mode or when entering password) */}

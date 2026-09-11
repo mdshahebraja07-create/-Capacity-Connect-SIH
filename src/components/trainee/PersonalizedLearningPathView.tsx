@@ -610,7 +610,7 @@ export const PersonalizedLearningPathView: React.FC<PersonalizedLearningPathView
                           <div className="mt-1 flex sm:justify-end">
                             <TrainerRatingBadge
                               trainerId={step.trainer.id}
-                              trainerName={step.trainer.fullName}
+                              trainerName={step.trainer.fullName || (step.trainer as any).name || 'Trainer'}
                               size="sm"
                             />
                           </div>

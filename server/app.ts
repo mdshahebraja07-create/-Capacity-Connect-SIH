@@ -24,6 +24,7 @@ import ratingsRouter from './routes/ratings.ts';
 import guidanceRouter from './routes/guidance.ts';
 import doubtsRouter from './routes/doubts.ts';
 import achievementsRouter from './routes/achievements.ts';
+import opportunitiesRouter from './routes/opportunities.ts';
 import veoRouter, { handleGenerateVideo, handleVideoStatus, handleVideoDownload } from './routes/veo.ts';
 
 dotenv.config();
@@ -108,6 +109,7 @@ export function createApp(): Express {
     app.use(`${prefix}/settings`, settingsRouter);
     app.use(`${prefix}/chat`, chatRouter);
     app.use(`${prefix}/achievements`, achievementsRouter);
+    app.use(`${prefix}/opportunities`, opportunitiesRouter);
     app.use(`${prefix}/veo`, veoRouter);
     // Standard 3-step Veo video generation endpoints
     app.post(`${prefix}/generate-video`, handleGenerateVideo);

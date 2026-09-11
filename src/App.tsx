@@ -8,12 +8,17 @@ import { CourseCatalog } from './components/public/CourseCatalog.tsx';
 import { CompetencyDirectory } from './components/public/CompetencyDirectory.tsx';
 import { TrainerDirectory } from './components/public/TrainerDirectory.tsx';
 import { CertificateVerification } from './components/public/CertificateVerification.tsx';
+import { PlatformVisualShowcase } from './components/public/PlatformVisualShowcase.tsx';
 import { AdminDashboard } from './components/admin/AdminDashboard.tsx';
 import { TrainerDashboard } from './components/trainer/TrainerDashboard.tsx';
 import { TraineeDashboard } from './components/trainee/TraineeDashboard.tsx';
+import { AiSkillGapAnalyserModal } from './components/trainee/AiSkillGapAnalyserModal.tsx';
 import { UserProfileArea } from './components/profile/UserProfileArea.tsx';
 import { AuthModal } from './components/auth/AuthModal.tsx';
 import { GeminiChatbot } from './components/chat/GeminiChatbot.tsx';
+import { SkillOpportunitiesView } from './components/opportunities/SkillOpportunitiesView.tsx';
+import { GamificationLeaderboardView } from './components/gamification/GamificationLeaderboardView.tsx';
+import { GlobalSearchModal } from './components/common/GlobalSearchModal.tsx';
 
 function MainAppContent() {
   const { user, isAuthenticated } = useAuth();
@@ -23,6 +28,20 @@ function MainAppContent() {
   const [authModalMode, setAuthModalMode] = useState<'login' | 'register' | 'forgot' | 'reset'>('login');
   const [authDefaultRole, setAuthDefaultRole] = useState<'TRAINEE' | 'TRAINER'>('TRAINEE');
   const [resetToken, setResetToken] = useState<string>('');
+  const [searchModalOpen, setSearchModalOpen] = useState(false);
+  const [skillGapModalOpen, setSkillGapModalOpen] = useState(false);
+
+  // Global Ctrl+K / Cmd+K listener to trigger powerful search
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setSearchModalOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
 
   // Handle URL query parameters for password reset links (?resetToken=... or ?action=forgot-password)
   useEffect(() => {
@@ -95,6 +114,23 @@ function MainAppContent() {
       case 'verify':
         return <CertificateVerification onNavigateHome={() => handleNavigate('home')} />;
 
+      case 'opportunities':
+        return (
+          <div className="py-8 min-h-screen max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <SkillOpportunitiesView
+              currentUser={user}
+              onNavigateToCourse={() => handleNavigate('courses')}
+            />
+          </div>
+        );
+
+      case 'gamification':
+        return (
+          <div className="py-8 min-h-screen max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <GamificationLeaderboardView currentUser={user} />
+          </div>
+        );
+
       case 'dashboard':
         if (!isAuthenticated) {
           return (
@@ -165,12 +201,19 @@ function MainAppContent() {
             <HeroSection
               onNavigate={handleNavigate}
               onOpenAuth={openAuth}
+              onOpenSkillGap={() => setSkillGapModalOpen(true)}
               stats={{
                 totalTrainees: 24,
                 totalCourses: 6,
                 totalCertificates: 18,
                 completionRate: 84,
               }}
+            />
+
+            {/* Platform Visual Showcase: Learning Journey, Study Materials, Certificates, Skill Gap & Opportunities */}
+            <PlatformVisualShowcase
+              onNavigate={handleNavigate}
+              onOpenSkillGap={() => setSkillGapModalOpen(true)}
             />
 
             {/* Catalog Section preview */}
@@ -276,6 +319,7 @@ function MainAppContent() {
           currentView={currentView}
           onNavigate={handleNavigate}
           onOpenAuth={openAuth}
+          onOpenSearch={() => setSearchModalOpen(true)}
         />
 
         <main className="flex-1">{renderCurrentView()}</main>
@@ -288,6 +332,22 @@ function MainAppContent() {
           initialMode={authModalMode}
           defaultRole={authDefaultRole}
           initialResetToken={resetToken}
+        />
+
+        <GlobalSearchModal
+          isOpen={searchModalOpen}
+          onClose={() => setSearchModalOpen(false)}
+          onNavigate={(view) => handleNavigate(view)}
+        />
+
+        <AiSkillGapAnalyserModal
+          isOpen={skillGapModalOpen}
+          onClose={() => setSkillGapModalOpen(false)}
+          onOpenRoadmap={() => {
+            setSkillGapModalOpen(false);
+            if (isAuthenticated) handleNavigate('dashboard');
+            else openAuth('login');
+          }}
         />
 
         {/* Free Multi-turn Gemini AI Learning Mentor */}

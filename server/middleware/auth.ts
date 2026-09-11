@@ -36,10 +36,10 @@ export function generateToken(user: { id: string; email: string; role: string })
 
 export async function authenticateUser(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
-    const authHeader = req.headers.authorization;
+    const authHeader = req?.headers ? (req.headers.authorization || (req.headers as any)['Authorization']) : undefined;
     let token: string | undefined;
 
-    if (authHeader && authHeader.startsWith('Bearer ')) {
+    if (authHeader && typeof authHeader === 'string' && authHeader.startsWith('Bearer ')) {
       token = authHeader.substring(7).trim();
     }
 
@@ -153,8 +153,8 @@ export function requireApprovedStatus(req: Request, res: Response, next: NextFun
 }
 
 export async function optionalAuth(req: Request, _res: Response, next: NextFunction): Promise<void> {
-  const authHeader = req.headers.authorization;
-  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+  const authHeader = req?.headers ? (req.headers.authorization || (req.headers as any)['Authorization']) : undefined;
+  if (!authHeader || typeof authHeader !== 'string' || !authHeader.startsWith('Bearer ')) {
     next();
     return;
   }

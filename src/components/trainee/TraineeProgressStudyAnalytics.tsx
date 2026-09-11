@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { motion } from 'motion/react';
 import {
   ResponsiveContainer,
   ComposedChart,
@@ -205,8 +206,11 @@ export const TraineeProgressStudyAnalytics: React.FC<TraineeProgressStudyAnalyti
   };
 
   return (
-    <div
+    <motion.div
       id="trainee-progress-analytics-card"
+      initial={{ opacity: 0, y: 24 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
       className={`rounded-3xl border p-6 sm:p-8 transition-all shadow-xl backdrop-blur-xl mb-8 ${
         isDark
           ? 'bg-white/5 border-white/10 text-white'
@@ -1007,6 +1011,6 @@ export const TraineeProgressStudyAnalytics: React.FC<TraineeProgressStudyAnalyti
           ))}
         </div>
       </div>
-    </div>
+    </motion.div>
   );
 };

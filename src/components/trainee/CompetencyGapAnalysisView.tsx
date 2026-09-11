@@ -257,45 +257,49 @@ export const CompetencyGapAnalysisView: React.FC<CompetencyGapAnalysisViewProps>
           </p>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 pt-2">
-            {matchedTrainers.map((mt) => (
-              <div
-                key={mt.trainerId}
-                className="p-4 rounded-2xl bg-white/5 border border-white/10 flex flex-col justify-between"
-              >
-                <div>
-                  <div className="flex items-center gap-3 mb-2">
-                    <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 text-white font-bold flex items-center justify-center shrink-0">
-                      {mt.fullName[0]}
-                    </div>
-                    <div className="min-w-0">
-                      <div className="text-xs font-bold text-white truncate">{mt.fullName}</div>
-                      <div className="text-[10px] text-white/50 truncate">
-                        {mt.yearsExperience || 8}+ yrs exp
+            {matchedTrainers.map((mt) => {
+              const trainerName = mt.fullName || (mt as any).trainer?.fullName || (mt as any).full_name || 'Trainer';
+              const trainerId = mt.trainerId || (mt as any).id || (mt as any).trainer?.id;
+              return (
+                <div
+                  key={trainerId}
+                  className="p-4 rounded-2xl bg-white/5 border border-white/10 flex flex-col justify-between"
+                >
+                  <div>
+                    <div className="flex items-center gap-3 mb-2">
+                      <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 text-white font-bold flex items-center justify-center shrink-0">
+                        {trainerName[0] || 'T'}
+                      </div>
+                      <div className="min-w-0">
+                        <div className="text-xs font-bold text-white truncate">{trainerName}</div>
+                        <div className="text-[10px] text-white/50 truncate">
+                          {mt.yearsExperience || (mt as any).experienceYears || 8}+ yrs exp
+                        </div>
                       </div>
                     </div>
+
+                    <div className="my-2">
+                      <TrainerRatingBadge trainerId={trainerId} trainerName={trainerName} size="sm" />
+                    </div>
+
+                    <div className="text-[10px] text-blue-300 font-mono">
+                      Addresses: {mt.competencyName || (mt as any).matchReason || 'Technical Competency'}
+                    </div>
                   </div>
 
-                  <div className="my-2">
-                    <TrainerRatingBadge trainerId={mt.trainerId} trainerName={mt.fullName} size="sm" />
-                  </div>
-
-                  <div className="text-[10px] text-blue-300 font-mono">
-                    Addresses: {mt.competencyName}
+                  <div className="mt-3 pt-2.5 border-t border-white/10 flex justify-end">
+                    <button
+                      type="button"
+                      onClick={onNavigateToCourses}
+                      className="text-[11px] font-bold text-white hover:text-blue-300 flex items-center gap-1 transition-colors"
+                    >
+                      <span>View Trainer Curricula</span>
+                      <ArrowRight className="w-3 h-3" />
+                    </button>
                   </div>
                 </div>
-
-                <div className="mt-3 pt-2.5 border-t border-white/10 flex justify-end">
-                  <button
-                    type="button"
-                    onClick={onNavigateToCourses}
-                    className="text-[11px] font-bold text-white hover:text-blue-300 flex items-center gap-1 transition-colors"
-                  >
-                    <span>View Trainer Curricula</span>
-                    <ArrowRight className="w-3 h-3" />
-                  </button>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       )}

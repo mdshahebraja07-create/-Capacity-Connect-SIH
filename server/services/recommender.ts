@@ -143,11 +143,40 @@ export async function matchTrainersForTrainee(traineeId: string) {
 
     if (overlappingComps > 0 || matchScore > 20) {
       const normalizedScore = Math.min(99, Math.round(matchScore));
+      const trainerObj = {
+        id: trainer.id,
+        fullName: trainer.full_name,
+        name: trainer.full_name,
+        email: trainer.email,
+        avatarUrl: trainer.avatar_url,
+        bio: trainer.bio,
+        yearsExperience: trainer.years_experience,
+        experienceYears: trainer.years_experience,
+        expertise: trainer.expertise,
+        subjects: trainer.subjects,
+        qualifications: trainer.qualifications,
+        department: trainer.department,
+      };
+
       matchedTrainers.push({
         ...trainer,
+        trainerId: trainer.id,
+        id: trainer.id,
+        fullName: trainer.full_name,
+        avatarUrl: trainer.avatar_url,
+        bio: trainer.bio,
+        expertise: trainer.expertise || 'Expert Instructor',
+        yearsExperience: trainer.years_experience || 5,
+        experienceYears: trainer.years_experience || 5,
+        organization: trainer.department || 'Capacity Connect Hub',
         matchScore: normalizedScore,
+        matchPercentage: normalizedScore,
         matchReasons: matchReasons.slice(0, 3),
+        matchReason: matchReasons[0] || 'Strong alignment with your core technical competencies',
+        reasons: matchReasons.slice(0, 3),
+        matchedCompetencies: matchReasons.slice(0, 3),
         competencies: trainerComps,
+        trainer: trainerObj,
       });
     }
   }
