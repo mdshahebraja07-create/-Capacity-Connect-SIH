@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   Layers,
   User,
@@ -39,6 +39,28 @@ export const Navbar: React.FC<NavbarProps> = ({ currentView, onNavigate, onOpenA
   const [personaMenuOpen, setPersonaMenuOpen] = useState(false);
   const [moreNavOpen, setMoreNavOpen] = useState(false);
   const [showSignOutConfirmModal, setShowSignOutConfirmModal] = useState(false);
+  const personaDropdownRef = useRef<HTMLDivElement>(null);
+
+  // Close persona dropdown on outside click or escape
+  useEffect(() => {
+    if (!personaMenuOpen) return;
+    const handleClickOutside = (e: MouseEvent) => {
+      if (personaDropdownRef.current && !personaDropdownRef.current.contains(e.target as Node)) {
+        setPersonaMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setPersonaMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [personaMenuOpen]);
 
   useEffect(() => {
     if (!showSignOutConfirmModal) return;
@@ -385,59 +407,88 @@ export const Navbar: React.FC<NavbarProps> = ({ currentView, onNavigate, onOpenA
               </kbd>
             </button>
 
-            {/* 1-Click Persona Switcher for easy test driving */}
-            <div className="relative">
+            {/* 1-Click Persona Switcher for easy test driving - Visible on all viewports */}
+            <div className="relative" ref={personaDropdownRef}>
               <button
                 id="persona-quick-switcher-btn"
                 onClick={() => setPersonaMenuOpen(!personaMenuOpen)}
-                className={`hidden 2xl:flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium transition-all border shrink-0 ${
-                  isLight
-                    ? 'bg-slate-100/90 hover:bg-slate-200 text-slate-700 hover:text-slate-950 border-slate-200/80 shadow-xs'
-                    : 'bg-white/5 hover:bg-white/10 text-white/80 hover:text-white border-white/10'
+                className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-bold transition-all border shadow-xs shrink-0 ${
+                  personaMenuOpen
+                    ? isLight
+                      ? 'bg-amber-100 text-amber-950 border-amber-300 ring-2 ring-amber-400/30'
+                      : 'bg-amber-500/25 text-amber-200 border-amber-500/50 ring-2 ring-amber-400/30'
+                    : isLight
+                    ? 'bg-gradient-to-r from-amber-50 to-amber-100/90 hover:from-amber-100 hover:to-amber-200 text-amber-900 border-amber-300/80 shadow-xs'
+                    : 'bg-gradient-to-r from-amber-500/15 to-amber-600/15 hover:from-amber-500/25 hover:to-amber-600/25 text-amber-300 border-amber-500/40 shadow-xs'
                 }`}
-                title="Switch test persona instantly"
+                title="Switch Demo Persona instantly (Admin, Trainer, Trainee, Pending)"
+                aria-expanded={personaMenuOpen}
               >
-                <span className="font-semibold">Demo Roles</span>
-                <ChevronDown className="w-3.5 h-3.5 opacity-60" />
+                <Sparkles className="w-3.5 h-3.5 text-amber-500 animate-pulse shrink-0" />
+                <span className="font-bold whitespace-nowrap">Demo Mode</span>
+                <ChevronDown
+                  className={`w-3.5 h-3.5 opacity-70 transition-transform shrink-0 ${
+                    personaMenuOpen ? 'rotate-180' : ''
+                  }`}
+                />
               </button>
 
               {personaMenuOpen && (
                 <div
                   id="persona-dropdown-menu"
-                  className={`absolute right-0 mt-2 w-64 rounded-2xl p-2 z-50 text-xs shadow-2xl backdrop-blur-2xl border transition-all animate-in fade-in zoom-in-95 ${
+                  className={`absolute right-0 mt-2 w-72 rounded-2xl p-2.5 z-50 text-xs shadow-2xl backdrop-blur-2xl border transition-all animate-in fade-in zoom-in-95 ${
                     isLight
                       ? 'bg-white/95 border-slate-200 text-slate-900 shadow-slate-900/15'
                       : 'bg-[#0c0d12]/95 border-white/15 text-white shadow-black/50'
                   }`}
                 >
-                  <div
-                    className={`text-[10px] uppercase font-mono px-2 py-1 font-bold tracking-wider ${
-                      isLight ? 'text-slate-500' : 'text-white/40'
-                    }`}
-                  >
-                    Select Active Persona:
+                  <div className="flex items-center justify-between px-2 py-1 mb-1">
+                    <span
+                      className={`text-[10px] uppercase font-mono font-bold tracking-wider ${
+                        isLight ? 'text-slate-500' : 'text-white/40'
+                      }`}
+                    >
+                      Select Active Persona:
+                    </span>
+                    <span className="text-[10px] bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30 px-1.5 py-0.2 rounded font-bold">
+                      1-Click
+                    </span>
                   </div>
+
                   <button
                     onClick={async () => {
                       await switchPersona('ADMIN');
                       setPersonaMenuOpen(false);
                       onNavigate('dashboard');
                     }}
-                    className={`w-full text-left px-2.5 py-2 rounded-xl flex items-center gap-2.5 font-medium transition-colors ${
-                      isLight ? 'hover:bg-rose-50 text-slate-800' : 'hover:bg-white/10 text-white/90'
+                    className={`w-full text-left px-2.5 py-2 rounded-xl flex items-center justify-between gap-2.5 font-medium transition-colors ${
+                      user?.role === 'ADMIN'
+                        ? isLight
+                          ? 'bg-rose-100/70 text-rose-950 ring-1 ring-rose-300'
+                          : 'bg-rose-500/25 text-white ring-1 ring-rose-500/40'
+                        : isLight
+                        ? 'hover:bg-rose-50 text-slate-800'
+                        : 'hover:bg-white/10 text-white/90'
                     }`}
                   >
-                    <div className="w-7 h-7 rounded-lg bg-rose-500/15 flex items-center justify-center text-rose-500 shrink-0">
-                      <ShieldAlert className="w-4 h-4" />
-                    </div>
-                    <div>
-                      <div className={`font-semibold ${isLight ? 'text-slate-900' : 'text-white'}`}>
-                        System Administrator
+                    <div className="flex items-center gap-2.5">
+                      <div className="w-7 h-7 rounded-lg bg-rose-500/15 flex items-center justify-center text-rose-500 shrink-0">
+                        <ShieldAlert className="w-4 h-4" />
                       </div>
-                      <div className={`text-[10px] ${isLight ? 'text-slate-500' : 'text-white/50'}`}>
-                        Full institutional management
+                      <div>
+                        <div className={`font-semibold ${isLight ? 'text-slate-900' : 'text-white'}`}>
+                          System Administrator
+                        </div>
+                        <div className={`text-[10px] ${isLight ? 'text-slate-500' : 'text-white/50'}`}>
+                          Institutional control & approvals
+                        </div>
                       </div>
                     </div>
+                    {user?.role === 'ADMIN' && (
+                      <span className="text-[10px] font-bold text-rose-600 dark:text-rose-400 bg-rose-500/10 px-1.5 py-0.5 rounded">
+                        Active
+                      </span>
+                    )}
                   </button>
 
                   <button
@@ -446,21 +497,34 @@ export const Navbar: React.FC<NavbarProps> = ({ currentView, onNavigate, onOpenA
                       setPersonaMenuOpen(false);
                       onNavigate('dashboard');
                     }}
-                    className={`w-full text-left px-2.5 py-2 rounded-xl flex items-center gap-2.5 font-medium transition-colors ${
-                      isLight ? 'hover:bg-indigo-50 text-slate-800' : 'hover:bg-white/10 text-white/90'
+                    className={`w-full text-left px-2.5 py-2 rounded-xl flex items-center justify-between gap-2.5 font-medium transition-colors mt-0.5 ${
+                      user?.role === 'TRAINER' && user.status === 'APPROVED'
+                        ? isLight
+                          ? 'bg-indigo-100/70 text-indigo-950 ring-1 ring-indigo-300'
+                          : 'bg-indigo-500/25 text-white ring-1 ring-indigo-500/40'
+                        : isLight
+                        ? 'hover:bg-indigo-50 text-slate-800'
+                        : 'hover:bg-white/10 text-white/90'
                     }`}
                   >
-                    <div className="w-7 h-7 rounded-lg bg-indigo-500/15 flex items-center justify-center text-indigo-500 shrink-0">
-                      <Briefcase className="w-4 h-4" />
-                    </div>
-                    <div>
-                      <div className={`font-semibold ${isLight ? 'text-slate-900' : 'text-white'}`}>
-                        Approved Trainer
+                    <div className="flex items-center gap-2.5">
+                      <div className="w-7 h-7 rounded-lg bg-indigo-500/15 flex items-center justify-center text-indigo-500 shrink-0">
+                        <Briefcase className="w-4 h-4" />
                       </div>
-                      <div className={`text-[10px] ${isLight ? 'text-slate-500' : 'text-white/50'}`}>
-                        Dr. Elena Rostova
+                      <div>
+                        <div className={`font-semibold ${isLight ? 'text-slate-900' : 'text-white'}`}>
+                          Approved Trainer
+                        </div>
+                        <div className={`text-[10px] ${isLight ? 'text-slate-500' : 'text-white/50'}`}>
+                          Dr. Elena Rostova (Course author)
+                        </div>
                       </div>
                     </div>
+                    {user?.role === 'TRAINER' && user.status === 'APPROVED' && (
+                      <span className="text-[10px] font-bold text-indigo-600 dark:text-indigo-400 bg-indigo-500/10 px-1.5 py-0.5 rounded">
+                        Active
+                      </span>
+                    )}
                   </button>
 
                   <button
@@ -469,21 +533,34 @@ export const Navbar: React.FC<NavbarProps> = ({ currentView, onNavigate, onOpenA
                       setPersonaMenuOpen(false);
                       onNavigate('dashboard');
                     }}
-                    className={`w-full text-left px-2.5 py-2 rounded-xl flex items-center gap-2.5 font-medium transition-colors ${
-                      isLight ? 'hover:bg-emerald-50 text-slate-800' : 'hover:bg-white/10 text-white/90'
+                    className={`w-full text-left px-2.5 py-2 rounded-xl flex items-center justify-between gap-2.5 font-medium transition-colors mt-0.5 ${
+                      user?.role === 'TRAINEE'
+                        ? isLight
+                          ? 'bg-emerald-100/70 text-emerald-950 ring-1 ring-emerald-300'
+                          : 'bg-emerald-500/25 text-white ring-1 ring-emerald-500/40'
+                        : isLight
+                        ? 'hover:bg-emerald-50 text-slate-800'
+                        : 'hover:bg-white/10 text-white/90'
                     }`}
                   >
-                    <div className="w-7 h-7 rounded-lg bg-emerald-500/15 flex items-center justify-center text-emerald-500 shrink-0">
-                      <GraduationCap className="w-4 h-4" />
-                    </div>
-                    <div>
-                      <div className={`font-semibold ${isLight ? 'text-slate-900' : 'text-white'}`}>
-                        Active Trainee
+                    <div className="flex items-center gap-2.5">
+                      <div className="w-7 h-7 rounded-lg bg-emerald-500/15 flex items-center justify-center text-emerald-500 shrink-0">
+                        <GraduationCap className="w-4 h-4" />
                       </div>
-                      <div className={`text-[10px] ${isLight ? 'text-slate-500' : 'text-white/50'}`}>
-                        Jordan Rivera
+                      <div>
+                        <div className={`font-semibold ${isLight ? 'text-slate-900' : 'text-white'}`}>
+                          Active Trainee
+                        </div>
+                        <div className={`text-[10px] ${isLight ? 'text-slate-500' : 'text-white/50'}`}>
+                          Jordan Rivera (Student dashboard)
+                        </div>
                       </div>
                     </div>
+                    {user?.role === 'TRAINEE' && (
+                      <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-1.5 py-0.5 rounded">
+                        Active
+                      </span>
+                    )}
                   </button>
 
                   <button
@@ -492,21 +569,34 @@ export const Navbar: React.FC<NavbarProps> = ({ currentView, onNavigate, onOpenA
                       setPersonaMenuOpen(false);
                       onNavigate('dashboard');
                     }}
-                    className={`w-full text-left px-2.5 py-2 rounded-xl flex items-center gap-2.5 font-medium transition-colors ${
-                      isLight ? 'hover:bg-amber-50 text-slate-800' : 'hover:bg-white/10 text-white/90'
+                    className={`w-full text-left px-2.5 py-2 rounded-xl flex items-center justify-between gap-2.5 font-medium transition-colors mt-0.5 ${
+                      user?.role === 'TRAINER' && user.status === 'PENDING'
+                        ? isLight
+                          ? 'bg-amber-100/70 text-amber-950 ring-1 ring-amber-300'
+                          : 'bg-amber-500/25 text-white ring-1 ring-amber-500/40'
+                        : isLight
+                        ? 'hover:bg-amber-50 text-slate-800'
+                        : 'hover:bg-white/10 text-white/90'
                     }`}
                   >
-                    <div className="w-7 h-7 rounded-lg bg-amber-500/15 flex items-center justify-center text-amber-500 shrink-0">
-                      <Clock className="w-4 h-4" />
-                    </div>
-                    <div>
-                      <div className={`font-semibold ${isLight ? 'text-slate-900' : 'text-white'}`}>
-                        Pending Trainer
+                    <div className="flex items-center gap-2.5">
+                      <div className="w-7 h-7 rounded-lg bg-amber-500/15 flex items-center justify-center text-amber-500 shrink-0">
+                        <Clock className="w-4 h-4" />
                       </div>
-                      <div className={`text-[10px] ${isLight ? 'text-slate-500' : 'text-white/50'}`}>
-                        Marcus Vance (awaiting admin)
+                      <div>
+                        <div className={`font-semibold ${isLight ? 'text-slate-900' : 'text-white'}`}>
+                          Pending Trainer
+                        </div>
+                        <div className={`text-[10px] ${isLight ? 'text-slate-500' : 'text-white/50'}`}>
+                          Marcus Vance (Awaiting verification)
+                        </div>
                       </div>
                     </div>
+                    {user?.role === 'TRAINER' && user.status === 'PENDING' && (
+                      <span className="text-[10px] font-bold text-amber-600 dark:text-amber-400 bg-amber-500/10 px-1.5 py-0.5 rounded">
+                        Active
+                      </span>
+                    )}
                   </button>
                 </div>
               )}
@@ -794,6 +884,112 @@ export const Navbar: React.FC<NavbarProps> = ({ currentView, onNavigate, onOpenA
                 </button>
               </>
             )}
+            {/* Mobile Demo Roles Switcher */}
+            <div className={`pt-2.5 pb-1 border-t ${isLight ? 'border-slate-200' : 'border-white/10'}`}>
+              <div className="px-3 pb-2 flex items-center justify-between">
+                <span className="text-[11px] font-bold uppercase tracking-wider flex items-center gap-1.5 text-amber-500">
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>Demo Mode Roles</span>
+                </span>
+                <span className="text-[10px] bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30 px-1.5 py-0.2 rounded font-bold">
+                  1-Click Switch
+                </span>
+              </div>
+              <div className="grid grid-cols-2 gap-1.5 px-2">
+                <button
+                  onClick={async () => {
+                    await switchPersona('ADMIN');
+                    setMobileMenuOpen(false);
+                    onNavigate('dashboard');
+                  }}
+                  className={`p-2 rounded-xl text-left border flex items-center gap-2 text-xs font-semibold transition-all ${
+                    user?.role === 'ADMIN'
+                      ? isLight
+                        ? 'bg-rose-100 border-rose-300 text-rose-900 ring-1 ring-rose-400'
+                        : 'bg-rose-500/25 border-rose-500/50 text-white ring-1 ring-rose-400'
+                      : isLight
+                      ? 'bg-rose-50 hover:bg-rose-100 border-rose-200 text-rose-800'
+                      : 'bg-rose-500/15 hover:bg-rose-500/25 border-rose-500/30 text-rose-300'
+                  }`}
+                >
+                  <ShieldAlert className="w-3.5 h-3.5 text-rose-500 shrink-0" />
+                  <div className="truncate">
+                    <div className="leading-tight">Admin</div>
+                    <div className="text-[9px] opacity-70 font-normal">Institution</div>
+                  </div>
+                </button>
+
+                <button
+                  onClick={async () => {
+                    await switchPersona('TRAINER');
+                    setMobileMenuOpen(false);
+                    onNavigate('dashboard');
+                  }}
+                  className={`p-2 rounded-xl text-left border flex items-center gap-2 text-xs font-semibold transition-all ${
+                    user?.role === 'TRAINER' && user.status === 'APPROVED'
+                      ? isLight
+                        ? 'bg-indigo-100 border-indigo-300 text-indigo-900 ring-1 ring-indigo-400'
+                        : 'bg-indigo-500/25 border-indigo-500/50 text-white ring-1 ring-indigo-400'
+                      : isLight
+                      ? 'bg-indigo-50 hover:bg-indigo-100 border-indigo-200 text-indigo-800'
+                      : 'bg-indigo-500/15 hover:bg-indigo-500/25 border-indigo-500/30 text-indigo-300'
+                  }`}
+                >
+                  <Briefcase className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
+                  <div className="truncate">
+                    <div className="leading-tight">Trainer</div>
+                    <div className="text-[9px] opacity-70 font-normal">Dr. Elena</div>
+                  </div>
+                </button>
+
+                <button
+                  onClick={async () => {
+                    await switchPersona('TRAINEE');
+                    setMobileMenuOpen(false);
+                    onNavigate('dashboard');
+                  }}
+                  className={`p-2 rounded-xl text-left border flex items-center gap-2 text-xs font-semibold transition-all ${
+                    user?.role === 'TRAINEE'
+                      ? isLight
+                        ? 'bg-emerald-100 border-emerald-300 text-emerald-900 ring-1 ring-emerald-400'
+                        : 'bg-emerald-500/25 border-emerald-500/50 text-white ring-1 ring-emerald-400'
+                      : isLight
+                      ? 'bg-emerald-50 hover:bg-emerald-100 border-emerald-200 text-emerald-800'
+                      : 'bg-emerald-500/15 hover:bg-emerald-500/25 border-emerald-500/30 text-emerald-300'
+                  }`}
+                >
+                  <GraduationCap className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+                  <div className="truncate">
+                    <div className="leading-tight">Trainee</div>
+                    <div className="text-[9px] opacity-70 font-normal">Jordan R.</div>
+                  </div>
+                </button>
+
+                <button
+                  onClick={async () => {
+                    await switchPersona('PENDING_TRAINER');
+                    setMobileMenuOpen(false);
+                    onNavigate('dashboard');
+                  }}
+                  className={`p-2 rounded-xl text-left border flex items-center gap-2 text-xs font-semibold transition-all ${
+                    user?.role === 'TRAINER' && user.status === 'PENDING'
+                      ? isLight
+                        ? 'bg-amber-100 border-amber-300 text-amber-900 ring-1 ring-amber-400'
+                        : 'bg-amber-500/25 border-amber-500/50 text-white ring-1 ring-amber-400'
+                      : isLight
+                      ? 'bg-amber-50 hover:bg-amber-100 border-amber-200 text-amber-800'
+                      : 'bg-amber-500/15 hover:bg-amber-500/25 border-amber-500/30 text-amber-300'
+                  }`}
+                >
+                  <Clock className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                  <div className="truncate">
+                    <div className="leading-tight">Pending</div>
+                    <div className="text-[9px] opacity-70 font-normal">Marcus V.</div>
+                  </div>
+                </button>
+              </div>
+            </div>
+
             {/* Mobile Theme Toggle */}
             <div
               className={`pt-2 border-t flex items-center justify-between px-3 py-1 ${

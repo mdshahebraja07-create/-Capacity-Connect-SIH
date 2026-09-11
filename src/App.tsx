@@ -19,6 +19,7 @@ import { GeminiChatbot } from './components/chat/GeminiChatbot.tsx';
 import { SkillOpportunitiesView } from './components/opportunities/SkillOpportunitiesView.tsx';
 import { GamificationLeaderboardView } from './components/gamification/GamificationLeaderboardView.tsx';
 import { GlobalSearchModal } from './components/common/GlobalSearchModal.tsx';
+import { DemoModeFloatingDock } from './components/common/DemoModeFloatingDock.tsx';
 
 function MainAppContent() {
   const { user, isAuthenticated } = useAuth();
@@ -352,6 +353,9 @@ function MainAppContent() {
 
         {/* Free Multi-turn Gemini AI Learning Mentor */}
         <GeminiChatbot />
+
+        {/* 1-Click Demo Mode Quick-Switch Dock (Always Accessible) */}
+        <DemoModeFloatingDock onNavigate={(view) => handleNavigate(view)} />
       </div>
     </div>
   );
