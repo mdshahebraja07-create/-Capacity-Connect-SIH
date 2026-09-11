@@ -414,6 +414,11 @@ export const notificationsApi = {
   list: () => apiRequest<{ notifications: any[]; unreadCount: number }>('/notifications'),
   markRead: (id: string) => apiRequest<{ success: boolean }>(`/notifications/${id}/read`, { method: 'POST' }),
   markAllRead: () => apiRequest<{ success: boolean; message: string }>('/notifications/mark-all-read', { method: 'POST' }),
+  simulate: (type?: 'COURSE_ASSIGNMENT' | 'COMPETENCY_UPDATE') =>
+    apiRequest<{ success: boolean; notification: any }>('/notifications/simulate', {
+      method: 'POST',
+      body: JSON.stringify({ type: type || 'COURSE_ASSIGNMENT' }),
+    }),
 };
 
 // Audit Logs APIs (Admin)

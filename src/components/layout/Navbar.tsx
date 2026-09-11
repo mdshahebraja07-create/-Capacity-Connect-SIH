@@ -18,6 +18,7 @@ import {
   Award,
   Home,
   Trophy,
+  Bell,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.tsx';
 import { useTheme } from '../../context/ThemeContext.tsx';
@@ -31,7 +32,7 @@ interface NavbarProps {
 }
 
 export const Navbar: React.FC<NavbarProps> = ({ currentView, onNavigate, onOpenAuth, onOpenSearch }) => {
-  const { user, isAuthenticated, logout, switchPersona } = useAuth();
+  const { user, isAuthenticated, logout, switchPersona, unreadCount } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const isLight = theme === 'light';
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -530,8 +531,8 @@ export const Navbar: React.FC<NavbarProps> = ({ currentView, onNavigate, onOpenA
               )}
             </button>
 
-            {/* Notifications (if authenticated) */}
-            {isAuthenticated && <NotificationBell />}
+            {/* Notifications & Alerts Bell - Always visible */}
+            <NotificationBell onNavigate={onNavigate} onOpenAuth={onOpenAuth} />
 
             {/* User Profile or Login CTA */}
             {isAuthenticated && user ? (
@@ -711,6 +712,27 @@ export const Navbar: React.FC<NavbarProps> = ({ currentView, onNavigate, onOpenA
             >
               <Search className="w-3.5 h-3.5 text-blue-500" />
               <span>Search Platform</span>
+            </button>
+            <button
+              id="mobile-drawer-notifications-btn"
+              onClick={() => {
+                setMobileMenuOpen(false);
+                const bellBtn = document.getElementById('notification-bell-btn');
+                bellBtn?.click();
+              }}
+              className={`w-full text-left px-3 py-2 rounded-xl text-xs font-medium transition-colors flex items-center justify-between ${
+                isLight ? 'text-slate-700 hover:bg-slate-100' : 'text-white/80 hover:bg-white/10'
+              }`}
+            >
+              <div className="flex items-center gap-2">
+                <Bell className="w-3.5 h-3.5 text-blue-500" />
+                <span>Notifications & Alerts</span>
+              </div>
+              {unreadCount > 0 && (
+                <span className="bg-blue-600 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">
+                  {unreadCount}
+                </span>
+              )}
             </button>
             <button
               onClick={() => {

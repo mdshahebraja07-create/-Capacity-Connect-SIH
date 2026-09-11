@@ -213,7 +213,7 @@ export const PlatformVisualShowcase: React.FC<PlatformVisualShowcaseProps> = ({
                 <img
                   src={BrandVisuals.interactiveStudy}
                   alt="Student watching video lectures with PDFs and study materials"
-                  className="w-full h-48 sm:h-56 object-cover"
+                  className="w-full h-auto object-contain"
                   referrerPolicy="no-referrer"
                 />
               </div>
@@ -295,7 +295,7 @@ export const PlatformVisualShowcase: React.FC<PlatformVisualShowcaseProps> = ({
                 <img
                   src={BrandVisuals.certificateAchievement}
                   alt="Certificate of completion with graduation cap, golden trophy and QR code"
-                  className="w-full h-48 sm:h-56 object-cover"
+                  className="w-full h-auto object-contain"
                   referrerPolicy="no-referrer"
                 />
               </div>

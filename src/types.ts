@@ -232,7 +232,7 @@ export interface NotificationItem {
   id: string;
   title: string;
   message: string;
-  type: 'INFO' | 'SUCCESS' | 'WARNING' | 'APPROVAL' | 'CERTIFICATE';
+  type: 'INFO' | 'SUCCESS' | 'WARNING' | 'APPROVAL' | 'CERTIFICATE' | 'COURSE_ASSIGNMENT' | 'COMPETENCY_UPDATE' | string;
   is_read: boolean;
   link_url?: string | null;
   created_at: string;
